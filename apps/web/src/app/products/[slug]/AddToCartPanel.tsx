@@ -117,7 +117,7 @@ export function AddToCartPanel({ product }: { product: ProductDetail }) {
       </div>
 
       <div className="flex gap-3">
-        <Button className="relative flex-1 overflow-hidden" disabled={!inStock} onClick={() => handleAddToCart()}>
+        <Button variant="cta" className="relative flex-1 overflow-hidden" disabled={!inStock} onClick={() => handleAddToCart()}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
               key={justAdded ? "added" : "idle"}

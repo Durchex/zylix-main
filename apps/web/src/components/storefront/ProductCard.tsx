@@ -50,8 +50,8 @@ export function ProductCard({ product }: { product: ProductSummary }) {
   }
 
   return (
-    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-elevated dark:border-surface-800 dark:bg-surface-900 dark:hover:border-brand-600">
-      <div className="absolute left-3 top-3 z-10">
+    <div className="group relative flex flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white transition-all hover:border-cta-400 hover:shadow-elevated dark:border-surface-800 dark:bg-surface-900 dark:hover:border-brand-600">
+      <div className="absolute left-2 top-2 z-10">
         <DiscountBadge price={product.basePrice} compareAtPrice={product.compareAtPrice} />
       </div>
 
@@ -60,7 +60,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
         onClick={() => toggleWishlist(product.id)}
         aria-pressed={inWishlist}
         aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
-        className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-ink-900 shadow-soft transition-colors hover:bg-white dark:bg-surface-800/90 dark:text-neutral-100"
+        className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-ink-900 shadow-soft transition-colors hover:bg-white dark:bg-surface-800/90 dark:text-neutral-100"
       >
         <svg
           viewBox="0 0 20 20"
@@ -83,7 +83,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
               alt={product.primaryImage.altText ?? product.name}
               fill
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-              className="object-contain p-4 transition-transform duration-300 group-hover:scale-105"
+              className="object-contain p-3 transition-transform duration-300 group-hover:scale-105"
             />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-neutral-400 dark:text-neutral-500">
@@ -93,9 +93,9 @@ export function ProductCard({ product }: { product: ProductSummary }) {
         </div>
       </Link>
 
-      <div className="flex flex-1 flex-col gap-2 p-4 pt-3">
+      <div className="flex flex-1 flex-col gap-1.5 p-3 pt-2">
         <Link href={`/products/${product.slug}`}>
-          <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-snug text-ink-900 transition-colors hover:text-brand-600 dark:text-neutral-100 dark:hover:text-accent-400">
+          <h3 className="line-clamp-2 min-h-[2.5rem] text-[13px] font-medium leading-snug text-ink-900 transition-colors hover:text-brand-600 dark:text-neutral-100 dark:hover:text-accent-400">
             {product.name}
           </h3>
         </Link>
@@ -108,9 +108,14 @@ export function ProductCard({ product }: { product: ProductSummary }) {
           currency={product.currency}
         />
 
+        {inStock && stock <= 10 && (
+          <p className="text-xs font-semibold text-deal-600 dark:text-deal-500">Only {stock} left</p>
+        )}
+
         <Button
           size="sm"
-          className="mt-auto w-full"
+          variant="cta"
+          className="mt-auto w-full rounded-full"
           disabled={!inStock}
           onClick={handleAddToCart}
           aria-label={`Add ${product.name} to cart`}

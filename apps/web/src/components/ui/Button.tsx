@@ -12,6 +12,9 @@ export const buttonVariants = cva(
         // Place order. The storefront design uses a single primary color
         // rather than reserving a separate contrasting CTA color.
         primary: "bg-brand-600 text-white hover:bg-brand-700",
+        // Contrasting orange for the purchase actions (Add to Cart, Buy Now),
+        // matching the marketplace convention shoppers already know.
+        cta: "bg-cta-500 text-white hover:bg-cta-600",
         secondary: "bg-ink-900 text-white hover:bg-ink-800 dark:bg-surface-800 dark:hover:bg-surface-700",
         outline:
           "border border-neutral-300 bg-white text-ink-900 hover:bg-neutral-50 dark:border-surface-700 dark:bg-transparent dark:text-neutral-100 dark:hover:bg-surface-800",

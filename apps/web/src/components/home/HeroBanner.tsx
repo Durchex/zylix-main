@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { serverApiRequest } from "@/lib/server-api";
+import Image from "next/image";
+import { formatPrice } from "@/lib/utils";
+import type { CategorySummary, PaginatedResult, ProductSummary } from "@/types/product";
 
 const HERO_POINTS = [
   {
@@ -33,16 +37,45 @@ const HERO_POINTS = [
 ];
 
 /**
- * Home hero. The right-hand side is an inline SVG arrangement of appliance
- * silhouettes rather than a photographic collage — there's no product-collage
- * asset in public/, and generating one isn't something this component should
- * own. It reads as intentional art direction at any viewport, and swapping in
- * a real photograph later is a one-element change.
+ * Home hero: category list on the left, headline in the middle, and real
+ * product photos from the catalog on the right.
  */
-export function HeroBanner() {
+export async function HeroBanner() {
+  const result = await serverApiRequest<{ categories: CategorySummary[] }>("/categories", {
+    tags: ["categories"],
+  });
+  const categories = (result?.categories ?? []).filter((c) => !c.parentId);
+
+  // Real catalog photos replace the old drawn silhouettes: up to three
+  // products with images, each from a different category so the hero shows range.
+  const catalog = await serverApiRequest<PaginatedResult<ProductSummary>>("/products?pageSize=48", {
+    tags: ["products"],
+  });
+  const seen = new Set<string>();
+  const spotlight = (catalog?.items ?? [])
+    .filter((p) => p.primaryImage && !seen.has(p.category.slug) && seen.add(p.category.slug))
+    .slice(0, 3);
+
   return (
-    <section className="relative overflow-hidden bg-gradient-brand">
-      <div className="mx-auto grid w-full max-w-[1600px] items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-4 lg:px-8 lg:py-14">
+    <div className="mx-auto grid w-full max-w-[1600px] gap-3 px-4 pt-4 sm:px-6 lg:grid-cols-[230px_1fr] lg:px-8">
+      {/* Marketplace-style category list: every top-level category is one click away. */}
+      <nav aria-label="Shop by category" className="hidden overflow-hidden rounded-xl border border-neutral-200 bg-white dark:border-surface-800 dark:bg-surface-900 lg:block">
+        <ul className="py-1">
+          {categories.slice(0, 11).map((category) => (
+            <li key={category.id}>
+              <Link
+                href={`/shop/${category.slug}`}
+                className="flex items-center justify-between px-4 py-2.5 text-sm font-medium text-ink-900 transition-colors hover:bg-brand-50 hover:text-brand-700 dark:text-neutral-100 dark:hover:bg-surface-800"
+              >
+                {category.name}
+                <span aria-hidden="true" className="text-neutral-400">›</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    <section className="relative overflow-hidden rounded-xl bg-gradient-brand">
+      <div className="grid w-full items-center gap-8 px-6 py-10 lg:grid-cols-2 lg:gap-4 lg:px-10 lg:py-12">
         <div className="text-white">
           <span className="inline-flex rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.15em]">
             Premium Electronics Store
@@ -74,7 +107,7 @@ export function HeroBanner() {
           </dl>
 
           <Link href="/shop" className="mt-7 inline-block">
-            <Button size="lg" className="bg-white text-brand-700 hover:bg-white/90">
+            <Button size="lg" variant="cta" className="rounded-full">
               Shop Now
               <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M4 10h11M11 6l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
@@ -83,49 +116,35 @@ export function HeroBanner() {
           </Link>
         </div>
 
-        <div className="relative hidden justify-center lg:flex">
-          <HeroArtwork />
-          <span className="absolute right-2 top-2 flex h-28 w-28 flex-col items-center justify-center rounded-full bg-accent-400 text-center text-brand-900 shadow-glow">
-            <span className="text-[10px] font-bold uppercase tracking-wide">Up to</span>
-            <span className="text-2xl font-extrabold leading-none">50%</span>
-            <span className="text-[11px] font-bold uppercase tracking-wide">Off</span>
-          </span>
-        </div>
+        {spotlight.length > 0 && (
+          <div className="hidden grid-cols-3 gap-3 lg:grid">
+            {spotlight.map((product) => (
+              <Link
+                key={product.id}
+                href={`/products/${product.slug}`}
+                className="group flex flex-col overflow-hidden rounded-xl bg-white text-ink-900 shadow-elevated"
+              >
+                <div className="relative aspect-square">
+                  <Image
+                    src={product.primaryImage!.url}
+                    alt={product.name}
+                    fill
+                    sizes="14vw"
+                    className="object-contain p-3 transition-transform duration-300 group-hover:scale-105"
+                  />
+                </div>
+                <div className="p-3 pt-0">
+                  <p className="line-clamp-2 text-xs font-medium">{product.name}</p>
+                  <p className="mt-1 text-sm font-extrabold text-brand-700">
+                    {formatPrice(Number(product.basePrice), product.currency)}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </section>
-  );
-}
-
-function HeroArtwork() {
-  return (
-    <svg
-      viewBox="0 0 420 260"
-      className="h-auto w-full max-w-lg text-white/90"
-      fill="none"
-      aria-hidden="true"
-    >
-      {/* TV */}
-      <rect x="150" y="30" width="180" height="110" rx="6" fill="currentColor" opacity="0.15" />
-      <rect x="150" y="30" width="180" height="110" rx="6" stroke="currentColor" strokeWidth="2.5" />
-      <path d="M225 140v14M200 160h50" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-      {/* Fridge */}
-      <rect x="30" y="60" width="80" height="150" rx="8" fill="currentColor" opacity="0.15" />
-      <rect x="30" y="60" width="80" height="150" rx="8" stroke="currentColor" strokeWidth="2.5" />
-      <path d="M30 115h80M96 88v16M96 130v18" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-      {/* Washing machine */}
-      <rect x="150" y="175" width="85" height="70" rx="8" fill="currentColor" opacity="0.15" />
-      <rect x="150" y="175" width="85" height="70" rx="8" stroke="currentColor" strokeWidth="2.5" />
-      <circle cx="192" cy="212" r="20" stroke="currentColor" strokeWidth="2.5" />
-      <circle cx="192" cy="212" r="9" stroke="currentColor" strokeWidth="2" opacity="0.6" />
-      {/* Air conditioner */}
-      <rect x="262" y="175" width="128" height="42" rx="8" fill="currentColor" opacity="0.15" />
-      <rect x="262" y="175" width="128" height="42" rx="8" stroke="currentColor" strokeWidth="2.5" />
-      <path d="M276 205h100" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" opacity="0.7" />
-      {/* Speaker */}
-      <rect x="350" y="55" width="46" height="105" rx="6" fill="currentColor" opacity="0.15" />
-      <rect x="350" y="55" width="46" height="105" rx="6" stroke="currentColor" strokeWidth="2.5" />
-      <circle cx="373" cy="88" r="12" stroke="currentColor" strokeWidth="2.5" />
-      <circle cx="373" cy="128" r="7" stroke="currentColor" strokeWidth="2" opacity="0.7" />
-    </svg>
+    </div>
   );
 }

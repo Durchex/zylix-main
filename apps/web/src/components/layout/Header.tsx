@@ -119,12 +119,12 @@ export function Header() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search for TVs, refrigerators, audio, kitchen appliances..."
               aria-label="Search products"
-              className="h-11 w-full rounded-l-xl border border-r-0 border-neutral-300 bg-white px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-surface-700 dark:bg-surface-900 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+              className="h-11 w-full rounded-l-full border border-r-0 border-brand-500 pl-5 bg-white px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-surface-700 dark:bg-surface-900 dark:text-neutral-100 dark:placeholder:text-neutral-500"
             />
             <button
               type="submit"
               aria-label="Submit search"
-              className="flex h-11 w-14 shrink-0 items-center justify-center rounded-r-xl bg-brand-600 text-white transition-colors hover:bg-brand-700"
+              className="flex h-11 w-14 shrink-0 items-center justify-center rounded-r-full bg-cta-500 text-white transition-colors hover:bg-cta-600"
             >
               <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <circle cx="9" cy="9" r="6" />
