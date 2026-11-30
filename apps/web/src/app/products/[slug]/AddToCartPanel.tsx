@@ -116,8 +116,11 @@ export function AddToCartPanel({ product }: { product: ProductDetail }) {
         </select>
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <Button variant="cta" className="relative flex-1 overflow-hidden" disabled={!inStock} onClick={() => handleAddToCart()}>
+      {/* Phone: Add to cart and Buy now sit side by side at full height, with
+          Save and Share as a second row of labelled buttons. From `sm` up it
+          is one row, with Save and Share shrinking back to icon buttons. */}
+      <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
+        <Button variant="cta" className="relative h-12 w-full overflow-hidden px-3 sm:flex-1 sm:px-5" disabled={!inStock} onClick={() => handleAddToCart()}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
               key={justAdded ? "added" : "idle"}
@@ -141,7 +144,8 @@ export function AddToCartPanel({ product }: { product: ProductDetail }) {
           </AnimatePresence>
         </Button>
         <Button
-          variant="outline"
+          variant="primary"
+          className="h-12 w-full px-3 sm:w-auto sm:px-5"
           disabled={!inStock}
           onClick={() => {
             handleAddToCart({ openDrawer: false });
@@ -150,8 +154,10 @@ export function AddToCartPanel({ product }: { product: ProductDetail }) {
         >
           Buy now
         </Button>
+        <div className="col-span-2 grid grid-cols-2 gap-3 sm:contents">
         <Button
-          variant="ghost"
+          variant="outline"
+          className="h-10 sm:h-11 sm:w-11 sm:px-0"
           aria-pressed={wishlisted}
           aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
           onClick={() => toggleWishlist(product.id)}
@@ -167,9 +173,11 @@ export function AddToCartPanel({ product }: { product: ProductDetail }) {
           >
             <path d="M10 17s-6.5-4-6.5-8.5a3.8 3.8 0 016.5-2.6A3.8 3.8 0 0116.5 8.5C16.5 13 10 17 10 17z" />
           </svg>
+          <span className="sm:hidden">{wishlisted ? "Saved" : "Save"}</span>
         </Button>
         <Button
-          variant="ghost"
+          variant="outline"
+          className="h-10 sm:h-11 sm:w-11 sm:px-0"
           aria-label="Share this product"
           onClick={handleShare}
         >
@@ -191,7 +199,9 @@ export function AddToCartPanel({ product }: { product: ProductDetail }) {
               <path d="M6.7 9l6.6-3.2M6.7 11l6.6 3.2" strokeLinecap="round" />
             </svg>
           )}
+          <span className="sm:hidden">{shareState === "copied" ? "Link copied" : "Share"}</span>
         </Button>
+        </div>
       </div>
     </div>
   );

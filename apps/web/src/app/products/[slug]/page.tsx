@@ -80,7 +80,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   };
 
   return (
-    <Container className="py-10">
+    <Container className="px-4 py-5 sm:px-6 sm:py-10">
       <Script
         id="product-json-ld"
         type="application/ld+json"
@@ -99,7 +99,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         }}
       />
 
-      <nav className="mb-6 text-sm text-neutral-500 dark:text-neutral-400">
+      <nav className="mb-4 text-xs text-neutral-500 sm:mb-6 sm:text-sm dark:text-neutral-400">
         <Link href="/shop" className="hover:text-ink-900 dark:hover:text-neutral-100">
           Shop
         </Link>{" "}
@@ -110,7 +110,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         / <span className="text-ink-900 dark:text-neutral-100">{product.name}</span>
       </nav>
 
-      <div className="grid gap-10 lg:grid-cols-2">
+      <div className="grid gap-6 sm:gap-10 lg:grid-cols-2">
         <ImageGallery images={product.images} productName={product.name} />
 
         <div>
@@ -124,7 +124,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             <Rating value={Number(product.avgRating)} count={product.reviewCount} />
           </div>
 
-          <div className="mt-6 rounded-xl border border-neutral-200 bg-white p-5 dark:border-surface-800 dark:bg-surface-900">
+          <div className="mt-4 rounded-xl border border-neutral-200 bg-white p-4 sm:mt-6 sm:p-5 dark:border-surface-800 dark:bg-surface-900">
             <AddToCartPanel product={product} />
           </div>
 
