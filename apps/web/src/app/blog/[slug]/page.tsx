@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Container } from "@/components/ui/Container";
 import { NewsletterSignup } from "@/components/blog/NewsletterSignup";
-import { serverApiRequest } from "@/lib/server-api";
+import { serverApiFetch, serverApiRequest } from "@/lib/server-api";
 import type { BlogPostDetail, BlogPostSummary } from "@/types/blog";
 import type { PaginatedResult } from "@/types/product";
 
@@ -12,11 +12,14 @@ interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
 }
 
+// Null only when the post genuinely doesn't exist; an API outage throws so it
+// shows the error page instead of a cached 404 (see serverApiFetch).
 async function getPost(slug: string) {
-  const result = await serverApiRequest<{ post: BlogPostDetail }>(`/blog/${slug}`, {
+  const result = await serverApiFetch<{ post: BlogPostDetail }>(`/blog/${encodeURIComponent(slug)}`, {
     tags: [`blog:${slug}`],
   });
-  return result?.post ?? null;
+  if (result.status === "error") throw new Error(`Blog API unavailable for "${slug}"`);
+  return result.status === "ok" ? (result.data.post ?? null) : null;
 }
 
 async function getRelatedPosts(slug: string) {
@@ -28,7 +31,7 @@ async function getRelatedPosts(slug: string) {
 
 export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const post = await getPost(slug);
+  const post = await getPost(slug).catch(() => null);
   if (!post) return {};
 
   return {

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Container } from "@/components/ui/Container";
 import { Rating } from "@/components/ui/Rating";
-import { serverApiRequest } from "@/lib/server-api";
+import { serverApiFetch } from "@/lib/server-api";
 import { ImageGallery } from "@/app/products/[slug]/ImageGallery";
 import { AddToCartPanel } from "@/app/products/[slug]/AddToCartPanel";
 import { RecentlyViewedTracker } from "@/components/storefront/RecentlyViewedTracker";
@@ -14,16 +14,24 @@ interface ProductPageProps {
   params: Promise<{ slug: string }>;
 }
 
+/**
+ * Resolves to the product, `null` when it genuinely doesn't exist, and throws
+ * when the API is having trouble — so a temporary outage shows the error page
+ * (never cached, one tap to retry) instead of a cached, misleading 404.
+ */
 async function getProduct(slug: string) {
-  const result = await serverApiRequest<{ product: ProductDetail }>(`/products/${slug}`, {
+  const result = await serverApiFetch<{ product: ProductDetail }>(`/products/${encodeURIComponent(slug)}`, {
     tags: [`product:${slug}`],
   });
-  return result?.product ?? null;
+  if (result.status === "error") throw new Error(`Product API unavailable for "${slug}"`);
+  return result.status === "ok" ? (result.data.product ?? null) : null;
 }
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getProduct(slug);
+  // Metadata is best-effort: if the API is down the page itself surfaces the
+  // error, so this must not throw a second time.
+  const product = await getProduct(slug).catch(() => null);
   if (!product) return {};
 
   return {

@@ -24,6 +24,54 @@ interface ServerFetchOptions {
   tags?: string[];
 }
 
+export type ServerApiResult<T> =
+  /** The API answered with data. */
+  | { status: "ok"; data: T }
+  /** The API answered 404 (or another 4xx): the thing genuinely isn't there. */
+  | { status: "not_found" }
+  /** The API couldn't be reached or answered 5xx even after retrying. */
+  | { status: "error" };
+
+/**
+ * Like {@link serverApiRequest}, but tells "this doesn't exist" apart from
+ * "the API had a hiccup".
+ *
+ * Detail pages (a product, a blog post) must use this one. With the plain
+ * helper both cases come back as `null`, so a few seconds of database trouble
+ * made every product page render the 404 page, and — because those pages are
+ * cached — shoppers kept seeing it after the API had recovered. A real 404
+ * should show "not found"; an outage should surface as an error (which is
+ * never cached) and be retried by the shopper.
+ */
+export async function serverApiFetch<T>(
+  path: string,
+  options: ServerFetchOptions = {},
+): Promise<ServerApiResult<T>> {
+  const url = `${resolveBaseUrl()}/api/v1${path}`;
+  const attempts = 3;
+
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const res = await fetch(url, {
+        next: { revalidate: options.revalidate ?? 60, tags: options.tags },
+        signal: AbortSignal.timeout(8000),
+      });
+
+      if (res.ok) return { status: "ok", data: (await res.json()) as T };
+      if (res.status === 404) return { status: "not_found" };
+
+      console.warn("[serverApiFetch] non-ok response", { url, status: res.status, attempt });
+      // 401/403 and other 4xx are final answers, not outages. A 403 here is
+      // the platform's bot challenge, which a retry won't clear either.
+      if (res.status < 500) return { status: "error" };
+    } catch (err) {
+      console.warn("[serverApiFetch] fetch failed", { url, error: err instanceof Error ? err.message : String(err), attempt });
+    }
+    if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+  }
+  return { status: "error" };
+}
+
 /**
  * Server Component / Route Handler fetch helper — talks to this app's own
  * /api/v1 route handlers for public, unauthenticated catalog data so

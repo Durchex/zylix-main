@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
-import { serverApiRequest } from "@/lib/server-api";
+import { serverApiFetch } from "@/lib/server-api";
 import { formatPrice } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -31,13 +31,17 @@ interface OrderConfirmation {
 
 export default async function CheckoutConfirmationPage({ params }: ConfirmationPageProps) {
   const { orderId } = await params;
-  const result = await serverApiRequest<{ order: OrderConfirmation }>(`/orders/${orderId}`, {
+  const fetched = await serverApiFetch<{ order: OrderConfirmation }>(`/orders/${encodeURIComponent(orderId)}`, {
     revalidate: 0,
   });
 
-  if (!result?.order) {
+  // A customer who has just paid must never be told their order "doesn't
+  // exist" because of a momentary outage: only a real 404 is "not found".
+  if (fetched.status === "error") throw new Error("Order API unavailable");
+  if (fetched.status === "not_found" || !fetched.data.order) {
     notFound();
   }
+  const result = fetched.data;
 
   const isPaid = result.order.status === "PAID";
 
