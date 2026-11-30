@@ -58,7 +58,7 @@ export function ProductCarousel({ products }: { products: ProductSummary[] }) {
     <div className="relative">
       <div
         ref={trackRef}
-        className="-mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-smooth px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:gap-4 sm:px-0 [&::-webkit-scrollbar]:hidden"
+        className="-mx-4 flex scroll-pl-4 snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-smooth px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:scroll-pl-0 sm:gap-4 sm:px-0 [&::-webkit-scrollbar]:hidden"
       >
         {products.map((product) => (
           <div

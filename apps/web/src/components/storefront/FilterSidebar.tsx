@@ -34,6 +34,8 @@ export function FilterSidebar({ activeCategory }: { activeCategory?: string }) {
   const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [brands, setBrands] = useState<BrandListing[]>([]);
   const [brandQuery, setBrandQuery] = useState("");
+  // On phones the filters collapse behind a button so products come first.
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,7 +94,30 @@ export function FilterSidebar({ activeCategory }: { activeCategory?: string }) {
 
   return (
     <aside className="w-full shrink-0 lg:w-64">
-      <div className="rounded-2xl border border-neutral-200 bg-white p-5 dark:border-surface-800 dark:bg-surface-900">
+      <button
+        type="button"
+        onClick={() => setFiltersOpen((v) => !v)}
+        aria-expanded={filtersOpen}
+        aria-controls="product-filters"
+        className="flex h-11 w-full items-center justify-between rounded-xl border border-neutral-300 bg-white px-4 text-sm font-semibold text-ink-900 lg:hidden dark:border-surface-700 dark:bg-surface-900 dark:text-neutral-100"
+      >
+        <span className="flex items-center gap-2">
+          <svg viewBox="0 0 20 20" className="h-4 w-4 text-brand-600" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <path d="M3 5h14M6 10h8M8.5 15h3" strokeLinecap="round" />
+          </svg>
+          Filters{hasActiveFilters ? " (active)" : ""}
+        </span>
+        <svg viewBox="0 0 20 20" className={cn("h-4 w-4 transition-transform", filtersOpen && "rotate-180")} fill="none" stroke="currentColor" strokeWidth="1.8">
+          <path d="M6 8l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      <div
+        id="product-filters"
+        className={cn(
+          "mt-3 rounded-2xl border border-neutral-200 bg-white p-5 lg:mt-0 lg:block dark:border-surface-800 dark:bg-surface-900",
+          !filtersOpen && "hidden",
+        )}
+      >
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-sm font-bold text-ink-900 dark:text-neutral-100">
             <svg viewBox="0 0 20 20" className="h-4 w-4 text-brand-600" fill="none" stroke="currentColor" strokeWidth="1.6">

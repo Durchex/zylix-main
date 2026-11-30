@@ -135,7 +135,7 @@ export async function HeroBanner() {
                 </div>
                 <div className="p-2 pt-0 sm:p-3 sm:pt-0">
                   <p className="line-clamp-2 text-[11px] font-medium leading-snug sm:text-xs">{product.name}</p>
-                  <p className="mt-1 text-xs font-extrabold text-brand-700 sm:text-sm">
+                  <p className="mt-1 break-words text-[11px] font-extrabold leading-tight text-brand-700 min-[400px]:text-xs sm:text-sm">
                     {formatPrice(Number(product.basePrice), product.currency)}
                   </p>
                 </div>

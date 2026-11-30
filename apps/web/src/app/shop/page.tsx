@@ -91,7 +91,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
         </p>
       </section>
 
-      <div className="mt-8 flex flex-col gap-8 lg:flex-row">
+      <div className="mt-5 flex flex-col gap-5 lg:mt-8 lg:flex-row lg:gap-8">
         <Suspense>
           <FilterSidebar />
         </Suspense>
