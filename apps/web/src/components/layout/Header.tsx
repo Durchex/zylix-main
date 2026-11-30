@@ -94,10 +94,10 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 bg-white shadow-soft dark:bg-surface-950">
       {/* Row 1 — logo, search, account actions */}
-      <div className="mx-auto flex w-full max-w-[1600px] items-center gap-3 px-4 py-3 sm:px-6 lg:gap-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-[1600px] items-center gap-1.5 px-3 py-2 sm:gap-3 sm:px-6 sm:py-3 lg:gap-6 lg:px-8">
         <button
           type="button"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-ink-900 hover:bg-neutral-100 dark:text-neutral-100 dark:hover:bg-surface-800 lg:hidden"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-900 hover:bg-neutral-100 dark:text-neutral-100 dark:hover:bg-surface-800 sm:h-10 sm:w-10 lg:hidden"
           aria-label="Toggle menu"
           aria-expanded={mobileMenuOpen}
           onClick={() => setMobileMenuOpen((v) => !v)}
@@ -108,7 +108,7 @@ export function Header() {
         </button>
 
         <Link href="/" className="shrink-0" aria-label="ZylixStore home">
-          <Logo />
+          <Logo showTagline={false} className="[&>span:first-child]:h-8 [&>span:first-child]:w-8 sm:[&>span:first-child]:h-9 sm:[&>span:first-child]:w-9" />
         </Link>
 
         <form onSubmit={handleSearchSubmit} className="hidden flex-1 sm:block">
@@ -134,7 +134,7 @@ export function Header() {
           </div>
         </form>
 
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        <div className="ml-auto flex min-w-0 shrink-0 items-center gap-0.5 sm:gap-2">
           {/* Cosmetic today — there's no delivery-area feature behind it yet. */}
           <div className="hidden items-center gap-2 px-2 xl:flex">
             <svg viewBox="0 0 20 20" className="h-5 w-5 text-brand-600" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -149,13 +149,15 @@ export function Header() {
             </span>
           </div>
 
-          <ThemeToggle />
+          <div className="hidden sm:block">
+            <ThemeToggle />
+          </div>
 
           <Link
             href={accountHref}
             aria-label={user ? "Your account" : "Log in"}
             title={user ? (user.role === "ADMIN" ? "Admin Dashboard" : user.firstName) : "Log in"}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-ink-900 transition-colors hover:bg-neutral-100 dark:text-neutral-100 dark:hover:bg-surface-800"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-900 transition-colors hover:bg-neutral-100 sm:h-10 sm:w-10 dark:text-neutral-100 dark:hover:bg-surface-800"
           >
             <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5">
               <circle cx="10" cy="6.5" r="3" />
@@ -166,7 +168,7 @@ export function Header() {
           <Link
             href="/wishlist"
             aria-label="Wishlist"
-            className="relative flex h-10 w-10 items-center justify-center rounded-full text-ink-900 transition-colors hover:bg-neutral-100 dark:text-neutral-100 dark:hover:bg-surface-800"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full text-ink-900 transition-colors hover:bg-neutral-100 sm:h-10 sm:w-10 dark:text-neutral-100 dark:hover:bg-surface-800"
           >
             <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M10 17s-6.5-4-6.5-8.5a3.8 3.8 0 016.5-2.6A3.8 3.8 0 0116.5 8.5C16.5 13 10 17 10 17z" />
@@ -178,7 +180,7 @@ export function Header() {
             type="button"
             onClick={openCartDrawer}
             aria-label={`Open cart (${cartCount} item${cartCount === 1 ? "" : "s"})`}
-            className="relative flex h-10 w-10 items-center justify-center rounded-full text-ink-900 transition-colors hover:bg-neutral-100 dark:text-neutral-100 dark:hover:bg-surface-800"
+            className="relative flex h-9 w-9 items-center justify-center rounded-full text-ink-900 transition-colors hover:bg-neutral-100 sm:h-10 sm:w-10 dark:text-neutral-100 dark:hover:bg-surface-800"
           >
             <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path
@@ -193,6 +195,31 @@ export function Header() {
           </button>
         </div>
       </div>
+
+      {/* Search on phones: its own full-width row under the logo/actions,
+          where shoppers expect it, instead of hiding behind the menu. */}
+      <form onSubmit={handleSearchSubmit} className="px-3 pb-2.5 sm:hidden">
+        <div className="flex">
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search TVs, fridges, generators…"
+            aria-label="Search products"
+            className="h-10 min-w-0 flex-1 rounded-l-full border border-r-0 border-brand-500 bg-white pl-4 pr-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-surface-700 dark:bg-surface-900 dark:text-neutral-100 dark:placeholder:text-neutral-500"
+          />
+          <button
+            type="submit"
+            aria-label="Submit search"
+            className="flex h-10 w-12 shrink-0 items-center justify-center rounded-r-full bg-cta-500 text-white transition-colors hover:bg-cta-600"
+          >
+            <svg viewBox="0 0 20 20" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <circle cx="9" cy="9" r="6" />
+              <path d="M17 17l-3.5-3.5" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+      </form>
 
       {/* Row 2 — category nav */}
       <div className="hidden border-t border-neutral-200 dark:border-surface-800 lg:block">
@@ -282,28 +309,6 @@ export function Header() {
       {/* Mobile menu */}
       {mobileMenuOpen && (
         <nav className="border-t border-neutral-200 px-4 py-4 dark:border-surface-800 lg:hidden">
-          <form onSubmit={handleSearchSubmit} className="mb-4 sm:hidden">
-            <div className="flex">
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search products..."
-                aria-label="Search products"
-                className="h-10 w-full rounded-l-xl border border-r-0 border-neutral-300 bg-white px-3 text-sm dark:border-surface-700 dark:bg-surface-900 dark:text-neutral-100"
-              />
-              <button
-                type="submit"
-                aria-label="Submit search"
-                className="flex h-10 w-12 shrink-0 items-center justify-center rounded-r-xl bg-brand-600 text-white"
-              >
-                <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <circle cx="9" cy="9" r="6" />
-                  <path d="M17 17l-3.5-3.5" strokeLinecap="round" />
-                </svg>
-              </button>
-            </div>
-          </form>
 
           <ul className="space-y-1 text-sm font-medium text-neutral-700 dark:text-neutral-300">
             <li>
@@ -334,6 +339,10 @@ export function Header() {
               >
                 Deals
               </Link>
+            </li>
+            <li className="flex items-center justify-between border-t border-neutral-200 px-3 pt-2 dark:border-surface-800 sm:hidden">
+              <span>Appearance</span>
+              <ThemeToggle />
             </li>
             <li className="border-t border-neutral-200 pt-2 dark:border-surface-800">
               <Link

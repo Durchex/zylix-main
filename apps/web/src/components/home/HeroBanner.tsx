@@ -57,7 +57,7 @@ export async function HeroBanner() {
     .slice(0, 3);
 
   return (
-    <div className="mx-auto grid w-full max-w-[1600px] gap-3 px-4 pt-4 sm:px-6 lg:grid-cols-[230px_1fr] lg:px-8">
+    <div className="mx-auto grid w-full max-w-[1600px] gap-3 px-3 pt-3 sm:px-6 sm:pt-4 lg:grid-cols-[230px_1fr] lg:px-8">
       {/* Marketplace-style category list: every top-level category is one click away. */}
       <nav aria-label="Shop by category" className="hidden overflow-hidden rounded-xl border border-neutral-200 bg-white dark:border-surface-800 dark:bg-surface-900 lg:block">
         <ul className="py-1">
@@ -75,22 +75,22 @@ export async function HeroBanner() {
         </ul>
       </nav>
     <section className="relative overflow-hidden rounded-xl bg-gradient-brand">
-      <div className="grid w-full items-center gap-8 px-6 py-10 lg:grid-cols-2 lg:gap-4 lg:px-10 lg:py-12">
+      <div className="grid w-full items-center gap-5 px-4 py-5 sm:gap-8 sm:px-6 sm:py-10 lg:grid-cols-2 lg:gap-4 lg:px-10 lg:py-12">
         <div className="text-white">
-          <span className="inline-flex rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.15em]">
+          <span className="inline-flex rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] sm:text-[11px] sm:tracking-[0.15em]">
             Premium Electronics Store
           </span>
-          <h1 className="mt-4 max-w-xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+          <h1 className="mt-3 max-w-xl text-2xl font-bold leading-tight tracking-tight sm:mt-4 sm:text-4xl lg:text-5xl">
             Top-Quality Electronics
             <br />
             <span className="text-accent-300">for a Smarter Home</span>
           </h1>
-          <p className="mt-4 max-w-lg text-sm text-white/85 sm:text-base">
+          <p className="mt-4 hidden max-w-lg text-sm text-white/85 sm:block sm:text-base">
             From stunning TVs to powerful home appliances, get the latest electronics at the best
             prices. Quality. Warranty. Fast Delivery.
           </p>
 
-          <dl className="mt-6 flex flex-wrap gap-x-6 gap-y-3">
+          <dl className="mt-6 hidden flex-wrap gap-x-6 gap-y-3 sm:flex">
             {HERO_POINTS.map((point) => (
               <div key={point.label} className="flex items-center gap-2">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15">
@@ -106,8 +106,8 @@ export async function HeroBanner() {
             ))}
           </dl>
 
-          <Link href="/shop" className="mt-7 inline-block">
-            <Button size="lg" variant="cta" className="rounded-full">
+          <Link href="/shop" className="mt-4 inline-block sm:mt-7">
+            <Button variant="cta" className="h-10 rounded-full px-5 sm:h-12 sm:px-6 sm:text-base">
               Shop Now
               <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M4 10h11M11 6l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
@@ -117,7 +117,7 @@ export async function HeroBanner() {
         </div>
 
         {spotlight.length > 0 && (
-          <div className="hidden grid-cols-3 gap-3 lg:grid">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {spotlight.map((product) => (
               <Link
                 key={product.id}
@@ -129,13 +129,13 @@ export async function HeroBanner() {
                     src={product.primaryImage!.url}
                     alt={product.name}
                     fill
-                    sizes="14vw"
-                    className="object-contain p-3 transition-transform duration-300 group-hover:scale-105"
+                    sizes="(min-width: 1024px) 14vw, 30vw"
+                    className="object-contain p-2 sm:p-3 transition-transform duration-300 group-hover:scale-105"
                   />
                 </div>
-                <div className="p-3 pt-0">
-                  <p className="line-clamp-2 text-xs font-medium">{product.name}</p>
-                  <p className="mt-1 text-sm font-extrabold text-brand-700">
+                <div className="p-2 pt-0 sm:p-3 sm:pt-0">
+                  <p className="line-clamp-2 text-[11px] font-medium leading-snug sm:text-xs">{product.name}</p>
+                  <p className="mt-1 text-xs font-extrabold text-brand-700 sm:text-sm">
                     {formatPrice(Number(product.basePrice), product.currency)}
                   </p>
                 </div>

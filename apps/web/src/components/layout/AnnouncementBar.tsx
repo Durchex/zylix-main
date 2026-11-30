@@ -14,8 +14,8 @@ export function AnnouncementBar() {
 
   return (
     <div className="bg-secondary-950 text-white">
-      <div className="mx-auto flex h-10 w-full max-w-[1600px] items-center justify-between gap-4 px-4 text-xs sm:px-6 lg:px-8">
-        <p className="flex items-center gap-2 font-medium">
+      <div className="mx-auto flex h-9 w-full max-w-[1600px] items-center justify-between gap-3 px-3 text-xs sm:h-10 sm:gap-4 sm:px-6 lg:px-8">
+        <p className="flex min-w-0 items-center gap-2 font-medium">
           <svg viewBox="0 0 20 20" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5">
             <path d="M2 6h9v8H2zM11 8h4l3 3v3h-7z" strokeLinejoin="round" />
             <circle cx="5.5" cy="16" r="1.5" />
@@ -56,7 +56,7 @@ export function AnnouncementBar() {
               <path d="M4 3h3l1.5 4-2 1.5a11 11 0 005 5L13 11.5 17 13v3a1 1 0 01-1.1 1A14 14 0 013 4.1 1 1 0 014 3z" strokeLinejoin="round" />
             </svg>
             <span className="hidden sm:inline">Support: </span>
-            {SUPPORT_PHONE_DISPLAY}
+            <span className="hidden sm:inline">{SUPPORT_PHONE_DISPLAY}</span>
           </a>
         </div>
       </div>

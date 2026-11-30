@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
+import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { CartDrawerProvider } from "@/components/cart/CartDrawerProvider";
@@ -23,7 +24,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="flex min-h-screen flex-col font-sans antialiased">
+      <body className="flex min-h-screen flex-col overflow-x-hidden pb-14 font-sans antialiased md:pb-0">
         <ThemeProvider>
           <SessionProvider>
             <CartDrawerProvider>
@@ -31,6 +32,7 @@ export default function RootLayout({
               <Header />
               <div className="flex-1">{children}</div>
               <Footer />
+              <MobileTabBar />
             </CartDrawerProvider>
           </SessionProvider>
         </ThemeProvider>

@@ -49,15 +49,15 @@ export async function CategorySections() {
   if (populated.length === 0) return null;
 
   return (
-    <Container className="py-4">
+    <Container className="px-4 py-2 sm:px-6 sm:py-4">
       {populated.map(({ category, products }) => (
-        <section key={category.id} className="py-6">
-          <div className="mb-5 flex items-end justify-between gap-4">
+        <section key={category.id} className="py-3 sm:py-6">
+          <div className="mb-3 flex items-end justify-between gap-4 sm:mb-5">
             <div>
-              <h2 className="text-xl font-bold tracking-tight text-ink-900 dark:text-neutral-50 sm:text-2xl">
+              <h2 className="text-base font-bold tracking-tight text-ink-900 dark:text-neutral-50 sm:text-2xl">
                 {category.name}
               </h2>
-              <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+              <p className="mt-1 hidden text-sm text-neutral-500 sm:block dark:text-neutral-400">
                 {category.productCount} product{category.productCount === 1 ? "" : "s"} available
               </p>
             </div>

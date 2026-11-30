@@ -1,17 +1,22 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
+import { CategoryIcon } from "@/components/home/CategoryIcon";
 import { serverApiRequest } from "@/lib/server-api";
 import type { CategorySummary } from "@/types/product";
 
 /**
- * "Shop by Category" tiles, driven by the real Category collection rather
- * than a hardcoded list — the storefront's categories are admin-managed, so
- * hardcoding them here would go stale the moment one is renamed or added.
+ * "Shop by Category" — driven by the real Category collection, since the
+ * storefront's categories are admin-managed and hardcoding them here would go
+ * stale the moment one is renamed or added.
  *
- * A category with no imageUrl falls back to a generic icon; there's no
- * per-category icon field on the model, and inventing one for a decorative
- * tile isn't worth a schema change.
+ * On phones this is a single swipeable row of round icon tiles (the way
+ * marketplace apps do it) instead of a tall grid, so the first screens of the
+ * home page aren't spent scrolling past 19 boxes. From `sm` up it becomes a
+ * wrapping grid of cards.
+ *
+ * Each tile shows the category's own image when an admin uploaded one, and
+ * otherwise an icon chosen from the category itself (see CategoryIcon).
  */
 export async function CategoryGrid() {
   const result = await serverApiRequest<{ categories: CategorySummary[] }>("/categories", {
@@ -22,58 +27,47 @@ export async function CategoryGrid() {
   if (categories.length === 0) return null;
 
   return (
-    <Container className="py-10">
+    <Container className="px-4 py-5 sm:px-6 sm:py-10">
       <div className="flex items-end justify-between gap-4">
-        <h2 className="text-xl font-bold tracking-tight text-ink-900 dark:text-neutral-50 sm:text-2xl">
+        <h2 className="text-lg font-bold tracking-tight text-ink-900 dark:text-neutral-50 sm:text-2xl">
           Shop by Category
         </h2>
         <Link
           href="/shop"
           className="flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-600 hover:underline dark:text-accent-400"
         >
-          View All Categories
+          <span className="sm:hidden">See all</span>
+          <span className="hidden sm:inline">View All Categories</span>
           <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M4 10h11M11 6l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </Link>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7">
+      <div
+        className="-mx-4 mt-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:mt-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-5 xl:grid-cols-7"
+      >
         {categories.map((category) => (
           <Link
             key={category.id}
             href={`/shop/${category.slug}`}
-            className="group flex flex-col items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-4 text-center transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-elevated dark:border-surface-800 dark:bg-surface-900 dark:hover:border-brand-600"
+            className="group flex w-[76px] shrink-0 snap-start flex-col items-center gap-2 text-center sm:w-auto sm:gap-3 sm:rounded-2xl sm:border sm:border-neutral-200 sm:bg-white sm:p-4 sm:transition-all sm:hover:-translate-y-0.5 sm:hover:border-brand-300 sm:hover:shadow-elevated dark:sm:border-surface-800 dark:sm:bg-surface-900 dark:sm:hover:border-brand-600"
           >
-            <div className="relative flex h-20 w-full items-center justify-center rounded-xl bg-neutral-50 dark:bg-surface-800">
+            <div className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-brand-50 text-brand-600 ring-1 ring-brand-100 transition-colors group-hover:bg-brand-100 sm:h-20 sm:w-full sm:rounded-xl sm:bg-neutral-50 sm:ring-0 dark:bg-surface-800 dark:text-accent-400 dark:ring-surface-700 dark:sm:bg-surface-800">
               {category.imageUrl ? (
                 <Image
                   src={category.imageUrl}
                   alt=""
                   fill
-                  sizes="(min-width: 1280px) 14vw, (min-width: 640px) 30vw, 45vw"
-                  className="object-contain p-3 transition-transform duration-300 group-hover:scale-105"
+                  sizes="(min-width: 1280px) 14vw, (min-width: 640px) 30vw, 64px"
+                  className="object-contain p-2 transition-transform duration-300 group-hover:scale-105 sm:p-3"
                 />
               ) : (
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-9 w-9 text-brand-500"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                >
-                  <rect x="3" y="4" width="18" height="13" rx="2" />
-                  <path d="M9 21h6M12 17v4" strokeLinecap="round" />
-                </svg>
+                <CategoryIcon slug={category.slug} name={category.name} className="h-8 w-8 sm:h-10 sm:w-10" />
               )}
             </div>
-            <span className="text-sm font-semibold text-ink-900 dark:text-neutral-100">
+            <span className="line-clamp-2 text-[11px] font-medium leading-tight text-ink-900 sm:text-sm sm:font-semibold dark:text-neutral-100">
               {category.name}
-            </span>
-            <span className="text-brand-600 opacity-0 transition-opacity group-hover:opacity-100 dark:text-accent-400">
-              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M4 10h11M11 6l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
             </span>
           </Link>
         ))}

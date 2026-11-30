@@ -143,7 +143,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
           onClick={() => toggleCompare(product.id)}
           disabled={!inCompare && compareFull}
           className={cn(
-            "self-start text-xs font-medium underline-offset-2 transition-colors hover:underline disabled:cursor-not-allowed disabled:text-neutral-300 disabled:no-underline dark:disabled:text-surface-700",
+            "hidden self-start text-xs font-medium underline-offset-2 transition-colors hover:underline disabled:cursor-not-allowed disabled:text-neutral-300 disabled:no-underline sm:block dark:disabled:text-surface-700",
             inCompare ? "text-brand-600 dark:text-accent-400" : "text-neutral-500 dark:text-neutral-400",
           )}
         >
