@@ -24,15 +24,25 @@ function useCategories() {
 
   useEffect(() => {
     let cancelled = false;
-    apiRequest<{ categories: CategorySummary[] }>("/categories")
-      .then((res) => {
-        if (!cancelled) setCategories(res.categories);
-      })
-      // A failed category fetch shouldn't break the header — the nav just
-      // renders without the category strip until the next load.
-      .catch(() => undefined);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    // A failed category fetch shouldn't break the header, but leaving the
+    // menu empty until the next page load is worse than a short wait — so
+    // it retries a few times with a growing delay before giving up.
+    function load(attempt: number) {
+      apiRequest<{ categories: CategorySummary[] }>("/categories")
+        .then((res) => {
+          if (!cancelled) setCategories(res.categories);
+        })
+        .catch(() => {
+          if (!cancelled && attempt < 4) timer = setTimeout(() => load(attempt + 1), 1500 * attempt);
+        });
+    }
+    load(1);
+
     return () => {
       cancelled = true;
+      if (timer) clearTimeout(timer);
     };
   }, []);
 
