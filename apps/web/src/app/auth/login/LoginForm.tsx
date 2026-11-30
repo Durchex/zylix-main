@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -23,7 +23,6 @@ const loginFormSchema = z.object({
 type LoginFormValues = z.infer<typeof loginFormSchema>;
 
 export function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const setSession = useAuthStore((s) => s.setSession);
 
@@ -50,7 +49,16 @@ export function LoginForm() {
 
       setSession(result.user, result.accessToken);
       const fallback = result.user.role === "ADMIN" ? "/admin" : "/";
-      router.replace(searchParams.get("next") ?? fallback);
+      // Only ever follow a same-site path (never "//host" or a full URL), so
+      // a crafted ?next= link can't send a freshly signed-in user elsewhere.
+      const requested = searchParams.get("next");
+      const target = requested && requested.startsWith("/") && !requested.startsWith("//") ? requested : fallback;
+      // A full page load rather than router.replace(): while the shopper was
+      // a guest, the browser prefetched /checkout (and /account) and cached the
+      // "redirect to login" answer, so a client-side navigation here reused
+      // that stale answer and bounced them straight back to the login page.
+      // A hard navigation always asks the server again, with the new cookies.
+      window.location.assign(target);
     } catch (err) {
       setSubmitError(err instanceof ApiRequestError ? err.message : "Something went wrong.");
     }
