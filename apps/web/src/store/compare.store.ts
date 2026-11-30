@@ -29,6 +29,6 @@ export const useCompareStore = create<CompareState>()(
       isFull: () => get().productIds.length >= MAX_COMPARE_ITEMS,
       clear: () => set({ productIds: [] }),
     }),
-    { name: "zylix-compare" },
+    { name: "zylix-compare", skipHydration: true },
   ),
 );

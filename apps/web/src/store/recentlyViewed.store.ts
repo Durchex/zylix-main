@@ -27,6 +27,6 @@ export const useRecentlyViewedStore = create<RecentlyViewedState>()(
           items: [item, ...state.items.filter((i) => i.id !== item.id)].slice(0, MAX_ITEMS),
         })),
     }),
-    { name: "zylix-recently-viewed" },
+    { name: "zylix-recently-viewed", skipHydration: true },
   ),
 );

@@ -104,6 +104,6 @@ export const useCartStore = create<CartState>()(
 
       totalQuantity: () => get().items.reduce((sum, i) => sum + i.quantity, 0),
     }),
-    { name: "zylix-cart" },
+    { name: "zylix-cart", skipHydration: true },
   ),
 );

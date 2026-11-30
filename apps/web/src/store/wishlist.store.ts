@@ -19,6 +19,6 @@ export const useWishlistStore = create<WishlistState>()(
         })),
       has: (productId) => get().productIds.includes(productId),
     }),
-    { name: "zylix-wishlist" },
+    { name: "zylix-wishlist", skipHydration: true },
   ),
 );
