@@ -29,8 +29,38 @@ declare global {
 const cache: MongooseCache = globalThis.__mongoose ?? { conn: null, promise: null };
 globalThis.__mongoose = cache;
 
+/** mongoose.connection.readyState: 0 disconnected, 1 connected, 2 connecting, 3 disconnecting. */
+const CONNECTED = 1;
+const CONNECTING = 2;
+
+/**
+ * Forgets the cached connection so the next call opens a fresh one. Used when
+ * the cached connection has gone stale — typically a socket the platform or
+ * Atlas closed while the lambda was frozen — which would otherwise keep
+ * failing every request until the instance is recycled.
+ */
+export async function resetDatabaseConnection(): Promise<void> {
+  cache.conn = null;
+  cache.promise = null;
+  await mongoose.disconnect().catch(() => undefined);
+}
+
 export async function connectToDatabase(): Promise<typeof mongoose> {
-  if (cache.conn) return cache.conn;
+  if (cache.conn) {
+    if (mongoose.connection.readyState === CONNECTED) return cache.conn;
+
+    // The driver is reconnecting by itself: give it a few seconds before
+    // deciding the connection is dead.
+    if (mongoose.connection.readyState === CONNECTING) {
+      for (let waited = 0; waited < 5000 && mongoose.connection.readyState === CONNECTING; waited += 250) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      if (mongoose.connection.readyState === CONNECTED) return cache.conn;
+    }
+
+    // Cached, but not actually connected any more: start over.
+    await resetDatabaseConnection();
+  }
 
   if (!cache.promise) {
     const env = getEnv();
@@ -45,6 +75,11 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
         // becomes an opaque function timeout.
         serverSelectionTimeoutMS: 10_000,
         maxPoolSize: 10,
+        // Close idle sockets ourselves before the platform or Atlas silently
+        // drops them (a dropped socket is what a frozen lambda wakes up to),
+        // and don't let a half-dead socket hang a query for minutes.
+        maxIdleTimeMS: 30_000,
+        socketTimeoutMS: 30_000,
       })
       .catch((err) => {
         // Clear the cached promise so the next request retries instead of

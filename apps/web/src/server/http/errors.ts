@@ -72,6 +72,8 @@ export function toErrorResponse(err: unknown, path: string): NextResponse {
   }
 
   const message = err instanceof Error ? err.message : "Internal server error";
-  console.error(`[api] ${message}`, { path });
+  // The error's class name (e.g. MongoServerSelectionError) is what tells a
+  // database outage apart from a code bug when reading the platform logs.
+  console.error(`[api] ${message}`, { path, name: err instanceof Error ? err.name : typeof err });
   return NextResponse.json({ error: { message: "Internal server error" } }, { status: 500 });
 }

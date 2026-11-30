@@ -1,6 +1,6 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
-import { connectToDatabase } from "@/server/db/connect";
+import { connectToDatabase, resetDatabaseConnection } from "@/server/db/connect";
 import { toErrorResponse } from "./errors";
 
 /**
@@ -27,19 +27,54 @@ export type RouteHandler = (
  * Vercel lambda can be recycled between requests — the cached connection in
  * db/connect.ts makes the warm-instance case a no-op.
  */
+/** Errors that mean "the database connection is bad", not "the request is bad". */
+const CONNECTION_ERROR_NAMES = new Set([
+  "MongoNetworkError",
+  "MongoNetworkTimeoutError",
+  "MongoServerSelectionError",
+  "MongoNotConnectedError",
+  "MongoTopologyClosedError",
+  "MongoPoolClosedError",
+]);
+
+function isConnectionError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  return CONNECTION_ERROR_NAMES.has(err.name) || /buffering timed out|client must be connected/i.test(err.message);
+}
+
 export function withRoute(handler: RouteHandler, options: { status?: number } = {}) {
+  async function attempt(req: NextRequest, ctx?: RouteContext): Promise<NextResponse> {
+    await connectToDatabase();
+    const params = ctx?.params ? await ctx.params : {};
+    const result = await handler(req, { params });
+
+    if (result instanceof NextResponse) return result;
+    if (result === undefined || result === null) {
+      return new NextResponse(null, { status: 204 });
+    }
+    return NextResponse.json(result, { status: options.status ?? 200 });
+  }
+
   return async (req: NextRequest, ctx?: RouteContext): Promise<NextResponse> => {
     try {
-      await connectToDatabase();
-      const params = ctx?.params ? await ctx.params : {};
-      const result = await handler(req, { params });
-
-      if (result instanceof NextResponse) return result;
-      if (result === undefined || result === null) {
-        return new NextResponse(null, { status: 204 });
-      }
-      return NextResponse.json(result, { status: options.status ?? 200 });
+      return await attempt(req, ctx);
     } catch (err) {
+      // A reading request that hit a dead connection is safe to repeat: open a
+      // fresh connection and try once more, so a stale socket doesn't turn
+      // into an error page for the shopper. Writes are never retried — a
+      // second attempt could repeat a half-finished change.
+      const isRead = req.method === "GET" || req.method === "HEAD";
+      if (isRead && isConnectionError(err)) {
+        console.warn(`[api] connection error on ${req.nextUrl.pathname}, reconnecting and retrying once`, {
+          name: err instanceof Error ? err.name : undefined,
+        });
+        try {
+          await resetDatabaseConnection();
+          return await attempt(req, ctx);
+        } catch (retryErr) {
+          return toErrorResponse(retryErr, req.nextUrl.pathname);
+        }
+      }
       return toErrorResponse(err, req.nextUrl.pathname);
     }
   };
