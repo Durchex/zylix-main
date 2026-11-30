@@ -1,8 +1,21 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
+
+// True in the browser, false while rendering on the server *and* during the
+// browser's hydration pass, then flips to true. That keeps the first client
+// render identical to the server's HTML (no portal yet) so React doesn't
+// report a hydration mismatch, and the portal appears right after.
+const subscribeNoop = () => () => undefined;
+function useIsClient() {
+  return useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
+}
 
 export interface DrawerProps {
   open: boolean;
@@ -27,6 +40,7 @@ export interface DrawerProps {
  */
 export function Drawer({ open, onClose, title, children, footer, className }: DrawerProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const isClient = useIsClient();
 
   useEffect(() => {
     if (!open) return;
@@ -48,7 +62,7 @@ export function Drawer({ open, onClose, title, children, footer, className }: Dr
     };
   }, [open, onClose]);
 
-  if (typeof document === "undefined") return null;
+  if (!isClient) return null;
 
   return createPortal(
     // `pointer-events-none` while closed so the invisible layer never
