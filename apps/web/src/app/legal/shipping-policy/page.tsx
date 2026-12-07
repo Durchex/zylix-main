@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { LegalLayout } from "@/components/storefront/LegalLayout";
 
 export const metadata: Metadata = {

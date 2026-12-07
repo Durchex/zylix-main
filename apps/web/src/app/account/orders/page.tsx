@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import Image from "next/image";
 import { Badge } from "@/components/ui/Badge";
 import { Alert } from "@/components/ui/Alert";

@@ -19,17 +19,10 @@ const nextConfig = {
   // also produced the apps/web/.next/standalone/ bundle apps/web/Dockerfile
   // copied into a self-hosted image; that path is gone along with Render.)
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "res.cloudinary.com",
-      },
-    ],
-    // Only for locally-authored placeholder assets under public/seed/ (used
-    // by the dev seed script) — never for user-uploaded or remote SVGs.
-    dangerouslyAllowSVG: true,
-    contentDispositionType: "attachment",
-    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
+    // Photos are resized by Cloudinary's CDN, not by Vercel's image optimizer
+    // (which is metered and was exhausting the plan). See the loader for why.
+    loader: "custom",
+    loaderFile: "./src/lib/cloudinary-loader.ts",
   },
   // The API used to be a separate Express service, reached by rewriting
   // /api/* to its external URL (API_URL). It's now implemented directly as

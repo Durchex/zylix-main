@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { Container } from "@/components/ui/Container";
 import { FeaturedProductTabs } from "@/components/home/FeaturedProductTabs";
 import { serverApiRequest } from "@/lib/server-api";

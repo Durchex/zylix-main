@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { Button } from "@/components/ui/Button";
 import { serverApiRequest } from "@/lib/server-api";
 import Image from "next/image";
@@ -48,7 +48,7 @@ export async function HeroBanner() {
 
   // Real catalog photos replace the old drawn silhouettes: up to three
   // products with images, each from a different category so the hero shows range.
-  const catalog = await serverApiRequest<PaginatedResult<ProductSummary>>("/products?pageSize=48", {
+  const catalog = await serverApiRequest<PaginatedResult<ProductSummary>>("/products?pageSize=12", {
     tags: ["products"],
   });
   const seen = new Set<string>();

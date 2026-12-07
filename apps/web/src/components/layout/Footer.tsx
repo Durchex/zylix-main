@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/layout/Logo";
 import { SUPPORT_PHONE_DISPLAY, SUPPORT_TEL_HREF, whatsAppHref } from "@/lib/contact";

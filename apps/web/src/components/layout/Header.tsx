@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Logo } from "@/components/layout/Logo";
@@ -9,7 +9,7 @@ import { useCartStore } from "@/store/cart.store";
 import { useWishlistStore } from "@/store/wishlist.store";
 import { useAuthStore } from "@/store/auth.store";
 import { useCartDrawer } from "@/components/cart/CartDrawerProvider";
-import { apiRequest } from "@/lib/api-client";
+import { memoApiRequest } from "@/lib/memo-request";
 import { cn } from "@/lib/utils";
 import type { CategorySummary } from "@/types/product";
 
@@ -30,7 +30,7 @@ function useCategories() {
     // menu empty until the next page load is worse than a short wait — so
     // it retries a few times with a growing delay before giving up.
     function load(attempt: number) {
-      apiRequest<{ categories: CategorySummary[] }>("/categories")
+      memoApiRequest<{ categories: CategorySummary[] }>("/categories")
         .then((res) => {
           if (!cancelled) setCategories(res.categories);
         })

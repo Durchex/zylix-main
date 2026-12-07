@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { Container } from "@/components/ui/Container";
 import { CategoryIcon } from "@/components/home/CategoryIcon";
 import { serverApiRequest } from "@/lib/server-api";

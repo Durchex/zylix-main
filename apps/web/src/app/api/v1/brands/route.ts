@@ -9,4 +9,4 @@ import { brandService } from "@/server/services/brand.service";
 export const GET = withRoute(async () => {
   const brands = await brandService.list();
   return { brands };
-});
+}, { cache: { sMaxAge: 120 } });

@@ -42,7 +42,22 @@ function isConnectionError(err: unknown): boolean {
   return CONNECTION_ERROR_NAMES.has(err.name) || /buffering timed out|client must be connected/i.test(err.message);
 }
 
-export function withRoute(handler: RouteHandler, options: { status?: number } = {}) {
+/**
+ * Opt-in edge caching for public, identical-for-everyone GET responses
+ * (catalog data). Vercel's CDN keeps the response for `sMaxAge` seconds and
+ * can keep serving it for another `staleWhileRevalidate` seconds while it
+ * fetches a fresh one in the background, so repeat requests are answered
+ * without starting a serverless function or touching the database.
+ */
+export interface RouteCacheOptions {
+  sMaxAge: number;
+  staleWhileRevalidate?: number;
+}
+
+export function withRoute(
+  handler: RouteHandler,
+  options: { status?: number; cache?: RouteCacheOptions } = {},
+) {
   async function attempt(req: NextRequest, ctx?: RouteContext): Promise<NextResponse> {
     await connectToDatabase();
     const params = ctx?.params ? await ctx.params : {};
@@ -52,7 +67,17 @@ export function withRoute(handler: RouteHandler, options: { status?: number } = 
     if (result === undefined || result === null) {
       return new NextResponse(null, { status: 204 });
     }
-    return NextResponse.json(result, { status: options.status ?? 200 });
+
+    const response = NextResponse.json(result, { status: options.status ?? 200 });
+    // Only successful reads are cached; errors and writes never are.
+    if (options.cache && req.method === "GET") {
+      const swr = options.cache.staleWhileRevalidate ?? options.cache.sMaxAge * 5;
+      response.headers.set(
+        "Cache-Control",
+        `public, max-age=0, s-maxage=${options.cache.sMaxAge}, stale-while-revalidate=${swr}`,
+      );
+    }
+    return response;
   }
 
   return async (req: NextRequest, ctx?: RouteContext): Promise<NextResponse> => {

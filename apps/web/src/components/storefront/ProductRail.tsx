@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { ProductGrid, ProductGridEmpty } from "@/components/storefront/ProductGrid";
 import { serverApiRequest } from "@/lib/server-api";
 import type { PaginatedResult, ProductSummary } from "@/types/product";

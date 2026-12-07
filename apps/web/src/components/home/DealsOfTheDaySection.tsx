@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { ProductGrid, ProductGridEmpty } from "@/components/storefront/ProductGrid";
 import { CountdownTimer } from "@/components/home/CountdownTimer";
 import { serverApiRequest } from "@/lib/server-api";

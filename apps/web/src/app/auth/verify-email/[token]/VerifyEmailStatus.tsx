@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useEffect, useState } from "react";
 import { Container } from "@/components/ui/Container";
 import { Alert } from "@/components/ui/Alert";

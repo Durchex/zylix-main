@@ -15,4 +15,4 @@ export const GET = withRoute(async () => {
   ]);
 
   return { brands: brands.map((b) => ({ name: b._id, productCount: b.count })) };
-});
+}, { cache: { sMaxAge: 120 } });

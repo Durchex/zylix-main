@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
-import { apiRequest } from "@/lib/api-client";
+import { memoApiRequest } from "@/lib/memo-request";
 import { cn } from "@/lib/utils";
 import type { CategorySummary } from "@/types/product";
 
@@ -40,8 +40,8 @@ export function FilterSidebar({ activeCategory }: { activeCategory?: string }) {
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      apiRequest<{ categories: CategorySummary[] }>("/categories"),
-      apiRequest<{ brands: BrandListing[] }>("/products/brands"),
+      memoApiRequest<{ categories: CategorySummary[] }>("/categories"),
+      memoApiRequest<{ brands: BrandListing[] }>("/products/brands"),
     ])
       .then(([categoryRes, brandRes]) => {
         if (cancelled) return;

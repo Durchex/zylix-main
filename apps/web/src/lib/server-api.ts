@@ -53,7 +53,7 @@ export async function serverApiFetch<T>(
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const res = await fetch(url, {
-        next: { revalidate: options.revalidate ?? 60, tags: options.tags },
+        next: { revalidate: options.revalidate ?? 120, tags: options.tags },
         signal: AbortSignal.timeout(8000),
       });
 
@@ -91,7 +91,7 @@ export async function serverApiRequest<T>(
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const res = await fetch(url, {
-        next: { revalidate: options.revalidate ?? 60, tags: options.tags },
+        next: { revalidate: options.revalidate ?? 120, tags: options.tags },
         // Without this, an unreachable API hangs this fetch indefinitely —
         // and since callers await it directly on the render path (no
         // Suspense boundary, see ProductRail), the whole page hangs with it,

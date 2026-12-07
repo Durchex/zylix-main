@@ -7,11 +7,25 @@ import { CategorySections } from "@/components/home/CategorySections";
 import { LogoStrip } from "@/components/home/LogoStrip";
 import { TrustBadges, WHY_CHOOSE_FEATURES } from "@/components/home/TrustBadges";
 import { NewsletterBar } from "@/components/layout/NewsletterBar";
+import { serverApiFetch } from "@/lib/server-api";
 
-// Rendered fresh per request rather than statically generated. The catalog
-// sections read live product/category data, and a stale build-time snapshot
-// showing "no products" is worse than the small cost of an SSR pass.
-export const revalidate = 0;
+// Rebuilt at most every couple of minutes and served from Vercel's cache in
+// between. It used to be rendered from scratch on every single visit, which
+// meant a serverless function plus ~25 catalog lookups per visitor.
+//
+// The danger of caching is saving a broken page: if the catalog API is down
+// when the page is rebuilt, the sections would render empty and that empty
+// page would be served to everyone. CatalogGuard below makes the rebuild fail
+// in that case instead, which makes Vercel keep serving the last good page.
+export const revalidate = 300;
+
+async function CatalogGuard() {
+  // During `next build` the API may legitimately not be reachable yet.
+  if (process.env.NEXT_PHASE === "phase-production-build") return null;
+  const result = await serverApiFetch<{ categories: unknown[] }>("/categories", { tags: ["categories"] });
+  if (result.status === "error") throw new Error("Catalog API unavailable; not caching an empty home page");
+  return null;
+}
 
 const TRUSTED_BRANDS = [
   { name: "Hisense", src: "/brands/hisense.png" },
@@ -27,6 +41,7 @@ const TRUSTED_BRANDS = [
 export default function HomePage() {
   return (
     <>
+      <CatalogGuard />
       <HeroBanner />
 
       <CategoryGrid />

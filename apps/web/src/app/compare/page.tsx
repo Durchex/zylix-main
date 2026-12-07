@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { Rating } from "@/components/ui/Rating";

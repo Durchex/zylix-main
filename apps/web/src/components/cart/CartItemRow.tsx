@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { formatPrice } from "@/lib/utils";
 import { useCartStore } from "@/store/cart.store";
 import type { CartLineItem } from "@/types/cart";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import type { Metadata } from "next";
 import { Container } from "@/components/ui/Container";
 import { serverApiRequest } from "@/lib/server-api";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import Script from "next/script";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -9,6 +9,10 @@ import { ImageGallery } from "@/app/products/[slug]/ImageGallery";
 import { AddToCartPanel } from "@/app/products/[slug]/AddToCartPanel";
 import { RecentlyViewedTracker } from "@/components/storefront/RecentlyViewedTracker";
 import type { ProductDetail } from "@/types/product";
+
+// Product pages are rebuilt at most every 2 minutes and otherwise served from
+// Vercel's cache, instead of running a function for every single view.
+export const revalidate = 120;
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
