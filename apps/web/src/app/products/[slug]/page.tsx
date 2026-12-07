@@ -14,6 +14,13 @@ import type { ProductDetail } from "@/types/product";
 // Vercel's cache, instead of running a function for every single view.
 export const revalidate = 120;
 
+// Declaring this (even with nothing to pre-build) is what lets Next generate a
+// product's page the first time someone asks for it and then cache it, rather
+// than rendering it from scratch on every request.
+export async function generateStaticParams() {
+  return [];
+}
+
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
 }
