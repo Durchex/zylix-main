@@ -49,6 +49,7 @@ export function LogoStrip({
                 alt={item.name}
                 width={96}
                 height={40}
+                loading="lazy"
                 className="h-full w-full object-contain"
               />
             </span>

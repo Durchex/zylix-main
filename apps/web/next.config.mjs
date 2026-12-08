@@ -31,6 +31,16 @@ const nextConfig = {
   // those routes (a request matching a dynamic API segment resolves after
   // rewrites run, so it would've been sent to a now-nonexistent external
   // API instead of the local handler).
+  // Files in /public are served with `max-age=0` by default, which makes the
+  // browser ask again for every logo on every single visit. They never change
+  // (a new logo gets a new file name), so let browsers and the CDN keep them.
+  async headers() {
+    const longCache = [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }];
+    return [
+      { source: "/brands/:path*", headers: longCache },
+      { source: "/seed/:path*", headers: longCache },
+    ];
+  },
   async rewrites() {
     return [
       {

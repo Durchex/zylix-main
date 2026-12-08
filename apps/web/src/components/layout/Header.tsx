@@ -19,10 +19,13 @@ import type { CategorySummary } from "@/types/product";
  */
 const INLINE_CATEGORY_LIMIT = 7;
 
-function useCategories() {
-  const [categories, setCategories] = useState<CategorySummary[]>([]);
+function useCategories(initial: CategorySummary[]) {
+  const [categories, setCategories] = useState<CategorySummary[]>(initial);
 
   useEffect(() => {
+    // Already delivered with the page: nothing to request.
+    if (initial.length > 0) return;
+
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -44,6 +47,7 @@ function useCategories() {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Only top-level categories belong in the nav; children show up on the
@@ -51,7 +55,7 @@ function useCategories() {
   return categories.filter((c) => !c.parentId);
 }
 
-export function Header() {
+export function Header({ initialCategories = [] }: { initialCategories?: CategorySummary[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const [query, setQuery] = useState("");
@@ -63,7 +67,7 @@ export function Header() {
   const wishlistCount = useWishlistStore((s) => s.productIds.length);
   const user = useAuthStore((s) => s.user);
   const openCartDrawer = useCartDrawer();
-  const categories = useCategories();
+  const categories = useCategories(initialCategories);
 
   // Close the dropdown on an outside click — it's a hover/click menu, not a
   // modal, so it shouldn't trap focus or lock scroll the way Dialog does.
