@@ -28,10 +28,13 @@ export type RouteHandler = (
  * db/connect.ts makes the warm-instance case a no-op.
  */
 /** Errors that mean "the database connection is bad", not "the request is bad". */
+//
+// MongoServerSelectionError is deliberately NOT here: it means the database
+// couldn't be reached at all within the timeout, and trying again just makes
+// the request wait that long a second time (billed function time) for the same
+// result. Only fast failures of a stale connection are worth one more try.
 const CONNECTION_ERROR_NAMES = new Set([
   "MongoNetworkError",
-  "MongoNetworkTimeoutError",
-  "MongoServerSelectionError",
   "MongoNotConnectedError",
   "MongoTopologyClosedError",
   "MongoPoolClosedError",

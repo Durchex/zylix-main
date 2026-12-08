@@ -12,7 +12,7 @@ import type { ProductDetail } from "@/types/product";
 
 // Product pages are rebuilt at most every 2 minutes and otherwise served from
 // Vercel's cache, instead of running a function for every single view.
-export const revalidate = 120;
+export const revalidate = 300;
 
 // Declaring this (even with nothing to pre-build) is what lets Next generate a
 // product's page the first time someone asks for it and then cache it, rather

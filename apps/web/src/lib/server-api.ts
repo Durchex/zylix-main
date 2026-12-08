@@ -48,13 +48,13 @@ export async function serverApiFetch<T>(
   options: ServerFetchOptions = {},
 ): Promise<ServerApiResult<T>> {
   const url = `${resolveBaseUrl()}/api/v1${path}`;
-  const attempts = 3;
+  const attempts = 2;
 
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const res = await fetch(url, {
         next: { revalidate: options.revalidate ?? 120, tags: options.tags },
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(5000),
       });
 
       if (res.ok) return { status: "ok", data: (await res.json()) as T };
@@ -66,6 +66,7 @@ export async function serverApiFetch<T>(
       if (res.status < 500) return { status: "error" };
     } catch (err) {
       console.warn("[serverApiFetch] fetch failed", { url, error: err instanceof Error ? err.message : String(err), attempt });
+      if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) return { status: "error" };
     }
     if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
   }
@@ -87,7 +88,7 @@ export async function serverApiRequest<T>(
   // seconds. Rendering the empty state for that would blank a whole section
   // of the home page, so transient failures are retried a couple of times
   // before giving up. 4xx answers are final and not retried.
-  const attempts = 3;
+  const attempts = 2;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const res = await fetch(url, {
@@ -97,7 +98,7 @@ export async function serverApiRequest<T>(
         // Suspense boundary, see ProductRail), the whole page hangs with it,
         // which upstream platforms observe as a request timeout (502) rather
         // than the graceful empty-state this try/catch is meant to produce.
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(5000),
       });
 
       if (res.ok) return (await res.json()) as T;
@@ -108,6 +109,9 @@ export async function serverApiRequest<T>(
       // A temporarily unavailable catalog API should render the caller's empty
       // state instead of triggering Next.js's development error overlay.
       console.warn("[serverApiRequest] fetch failed", { url, error: err instanceof Error ? err.message : String(err), attempt });
+      // A timeout means the API is slow or unreachable. Waiting for it a second
+      // time would just double the time this render is billed, so give up.
+      if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) return null;
     }
     if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
   }

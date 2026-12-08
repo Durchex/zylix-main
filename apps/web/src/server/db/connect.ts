@@ -73,13 +73,17 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
         // Fail fast on a bad URI or an IP that isn't allow-listed in Atlas
         // rather than sitting at the default 30s, which on Vercel just
         // becomes an opaque function timeout.
-        serverSelectionTimeoutMS: 10_000,
-        maxPoolSize: 10,
+        serverSelectionTimeoutMS: 4_000,
+        connectTimeoutMS: 4_000,
+        // Every serverless instance opens its own pool, and Atlas allows only
+        // a few hundred connections in total on the free/shared tiers, so a
+        // small pool per instance keeps a traffic burst from exhausting it.
+        maxPoolSize: 5,
         // Close idle sockets ourselves before the platform or Atlas silently
         // drops them (a dropped socket is what a frozen lambda wakes up to),
         // and don't let a half-dead socket hang a query for minutes.
         maxIdleTimeMS: 30_000,
-        socketTimeoutMS: 30_000,
+        socketTimeoutMS: 20_000,
       })
       .catch((err) => {
         // Clear the cached promise so the next request retries instead of
