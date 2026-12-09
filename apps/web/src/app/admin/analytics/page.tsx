@@ -155,7 +155,7 @@ export default function AdminAnalyticsPage() {
                 <ul className="mt-2 divide-y divide-neutral-100 text-sm dark:divide-surface-800">
                   {report.topPages.map((p) => (
                     <li key={p.path} className="flex justify-between gap-3 py-2">
-                      <span className="truncate">{p.path}</span>
+                      <span className="min-w-0 truncate">{p.path}</span>
                       <span className="font-semibold">{p.views}</span>
                     </li>
                   ))}
@@ -169,7 +169,7 @@ export default function AdminAnalyticsPage() {
                   {report.topReferrers.length === 0 && <li className="py-2 text-neutral-500">Mostly direct visits so far.</li>}
                   {report.topReferrers.map((r) => (
                     <li key={r.referrer} className="flex justify-between gap-3 py-2">
-                      <span className="truncate">{r.referrer}</span>
+                      <span className="min-w-0 truncate">{r.referrer}</span>
                       <span className="font-semibold">{r.visits}</span>
                     </li>
                   ))}
