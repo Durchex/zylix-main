@@ -1,6 +1,16 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "incremental": false, "noEmit": true },
+  "compilerOptions": {
+    "incremental": false,
+    "noEmit": true,
+    // Storefront code sees only a type-only stub of the in-process API loader
+    // (see src/server/internal-api.frontend.d.ts); the real one is checked by
+    // tsconfig.server.json. The specific entry must come before "@/*".
+    "paths": {
+      "@/server/internal-api": ["src/server/internal-api.frontend.d.ts"],
+      "@/*": ["src/*"]
+    }
+  },
   "include": [
     "src/app/**/*.tsx",
     "src/app/**/*.ts",
