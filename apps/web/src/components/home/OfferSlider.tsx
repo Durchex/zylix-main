@@ -111,15 +111,15 @@ function Slide({ offer, active, priority }: { offer: SpecialOfferView; active: b
             <span aria-hidden="true">🎁</span> Special offer{gifts.length > 0 ? " · free gift" : ""}
             {percentOff ? ` · ${percentOff}% off` : ""}
           </span>
-          <h2 className="mt-2.5 line-clamp-2 text-xl font-bold leading-tight tracking-tight sm:mt-3 sm:text-3xl lg:text-4xl">
+          <h2 className="mt-2.5 line-clamp-2 text-lg font-bold leading-tight tracking-tight sm:mt-3 sm:text-3xl lg:text-4xl">
             {offer.headline}
           </h2>
           {offer.blurb && (
-            <p className="mt-2 line-clamp-2 text-xs text-white/85 sm:line-clamp-3 sm:text-sm lg:text-base">{offer.blurb}</p>
+            <p className="mt-1.5 line-clamp-2 text-xs text-white/85 sm:line-clamp-3 sm:text-sm lg:text-base">{offer.blurb}</p>
           )}
 
           <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-2xl font-extrabold sm:text-3xl">{formatPrice(price, product.currency)}</span>
+            <span className="text-xl font-extrabold sm:text-3xl">{formatPrice(price, product.currency)}</span>
             {compare && compare > price && (
               <span className="text-sm text-white/70 line-through">{formatPrice(compare, product.currency)}</span>
             )}
@@ -130,10 +130,10 @@ function Slide({ offer, active, priority }: { offer: SpecialOfferView; active: b
               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-accent-300 sm:text-[11px]">
                 Get these free when you buy
               </p>
-              <ul className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <ul className="mt-2 flex flex-wrap gap-2">
                 {gifts.map((gift, i) => (
-                  <li key={`${gift.name}-${i}`} className="flex min-w-0 items-center gap-2.5 rounded-lg bg-white p-1.5 pr-3 text-ink-900 sm:max-w-[16rem]">
-                    <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-md bg-neutral-50">
+                  <li key={`${gift.name}-${i}`} className="flex min-w-0 max-w-full items-center gap-2 rounded-lg bg-white p-1.5 pr-3 text-ink-900 sm:max-w-[16rem] sm:gap-2.5">
+                    <span className="relative h-9 w-9 shrink-0 sm:h-11 sm:w-11 overflow-hidden rounded-md bg-neutral-50">
                       {gift.imageUrl && (
                         <Image src={gift.imageUrl} alt="" fill sizes="44px" className="object-contain p-0.5" />
                       )}
@@ -152,7 +152,7 @@ function Slide({ offer, active, priority }: { offer: SpecialOfferView; active: b
 
           <Link
             href={`/products/${product.slug}`}
-            className="mt-4 inline-flex h-11 items-center justify-center rounded-full bg-accent-400 px-6 text-sm font-bold text-ink-900 shadow-elevated transition hover:bg-accent-300 sm:text-base"
+            className="mt-3 inline-flex h-10 items-center sm:mt-4 sm:h-11 justify-center rounded-full bg-accent-400 px-6 text-sm font-bold text-ink-900 shadow-elevated transition hover:bg-accent-300 sm:text-base"
           >
             Claim this offer →
           </Link>
@@ -160,7 +160,7 @@ function Slide({ offer, active, priority }: { offer: SpecialOfferView; active: b
 
         {/* Product photo */}
         <div className="order-1 md:order-2">
-          <Link href={`/products/${product.slug}`} tabIndex={-1} className="relative mx-auto block aspect-[16/10] w-full max-w-md rounded-2xl bg-white/95 shadow-elevated md:aspect-square">
+          <Link href={`/products/${product.slug}`} tabIndex={-1} className="relative mx-auto block aspect-[2/1] w-full max-w-md rounded-2xl bg-white/95 shadow-elevated min-[480px]:aspect-[16/9] md:aspect-square">
             {product.imageUrl && (
               <Image
                 src={product.imageUrl}
@@ -168,7 +168,7 @@ function Slide({ offer, active, priority }: { offer: SpecialOfferView; active: b
                 fill
                 priority={priority}
                 sizes="(min-width: 768px) 40vw, 90vw"
-                className="object-contain p-3 sm:p-5"
+                className="object-contain p-2 sm:p-5"
               />
             )}
             {gifts.length > 0 && (

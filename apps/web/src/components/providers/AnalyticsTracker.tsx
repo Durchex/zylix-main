@@ -95,20 +95,19 @@ export function AnalyticsTracker() {
 
   // Cart changes: add-to-cart events + a fresh snapshot.
   useEffect(() => {
-    let prev: Map<string, number> | null = null;
     const key = (i: CartLineItem) => `${i.productId}:${i.variantId ?? ""}`;
+    // Baseline = the cart as restored from storage (StoreHydrator ran just before this effect),
+    // so only changes the shopper makes from here on count as add-to-carts.
+    let prev = new Map<string, number>(useCartStore.getState().items.map((i) => [key(i), i.quantity]));
     return useCartStore.subscribe((state) => {
       const next = new Map(state.items.map((i) => [key(i), i.quantity]));
-      // The first emission is the cart being restored from storage, not a user action.
-      if (prev) {
-        for (const item of state.items) {
-          if ((next.get(key(item)) ?? 0) > (prev.get(key(item)) ?? 0)) {
-            queue.current.push({ type: "ADD_TO_CART", productId: item.productId, path: `/products/${item.slug}` });
-          }
+      for (const item of state.items) {
+        if ((next.get(key(item)) ?? 0) > (prev.get(key(item)) ?? 0)) {
+          queue.current.push({ type: "ADD_TO_CART", productId: item.productId, path: `/products/${item.slug}` });
         }
-        cartDirty.current = true;
-        schedule();
       }
+      cartDirty.current = true;
+      schedule();
       prev = next;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
