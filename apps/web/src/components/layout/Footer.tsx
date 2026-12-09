@@ -14,6 +14,7 @@ const FOOTER_COLUMNS: Array<{ title: string; links: Array<{ label: string; href:
       { label: "Deals", href: "/deals" },
       { label: "Blog & Reviews", href: "/blog" },
       { label: "About Us", href: "/about" },
+      { label: "Request a Product", href: "/request-product" },
       { label: "Contact Us", href: "/support/contact" },
     ],
   },

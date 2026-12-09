@@ -4,6 +4,7 @@ import { Footer } from "@/components/layout/Footer";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { StoreHydrator } from "@/components/providers/StoreHydrator";
+import { RequestProductButton } from "@/components/layout/RequestProductButton";
 import { AnalyticsTracker } from "@/components/providers/AnalyticsTracker";
 import { serverApiRequest } from "@/lib/server-api";
 import type { CategorySummary } from "@/types/product";
@@ -50,6 +51,7 @@ export default async function RootLayout({
               <div className="flex-1">{children}</div>
               <Footer />
               <MobileTabBar />
+              <RequestProductButton />
             </CartDrawerProvider>
           </SessionProvider>
         </ThemeProvider>

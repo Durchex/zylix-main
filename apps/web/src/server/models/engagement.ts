@@ -119,3 +119,42 @@ const cartSnapshotSchema = new Schema<CartSnapshotDoc>(
 cartSnapshotSchema.index({ updatedAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 60 });
 
 export const CartSnapshot = defineModel<CartSnapshotDoc>("CartSnapshot", cartSnapshotSchema);
+
+/** A shopper asking the store to source a product it doesn't list. */
+export const PRODUCT_REQUEST_STATUSES = ["NEW", "SEARCHING", "FOUND", "UNAVAILABLE"] as const;
+export type ProductRequestStatus = (typeof PRODUCT_REQUEST_STATUSES)[number];
+
+export interface ProductRequestDoc {
+  _id: Types.ObjectId;
+  name: string;
+  email: string;
+  phone: string;
+  productName: string;
+  details?: string | null;
+  status: ProductRequestStatus;
+  /** The catalog product that satisfies the request, once it's been added. */
+  linkedProductId?: Types.ObjectId | null;
+  adminNote?: string | null;
+  /** Set when the admin marks the shopper as told about the outcome. */
+  notifiedAt?: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const productRequestSchema = new Schema<ProductRequestDoc>(
+  {
+    name: { type: String, required: true },
+    email: { type: String, required: true },
+    phone: { type: String, required: true },
+    productName: { type: String, required: true },
+    details: { type: String, default: null },
+    status: { type: String, enum: PRODUCT_REQUEST_STATUSES, default: "NEW", index: true },
+    linkedProductId: ref("Product", { default: null }),
+    adminNote: { type: String, default: null },
+    notifiedAt: { type: Date, default: null },
+  },
+  { ...baseSchemaOptions, timestamps: true },
+);
+productRequestSchema.index({ createdAt: -1 });
+
+export const ProductRequest = defineModel<ProductRequestDoc>("ProductRequest", productRequestSchema);

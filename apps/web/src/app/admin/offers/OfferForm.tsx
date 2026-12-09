@@ -13,7 +13,7 @@ import { adminOffersApi, adminProductsApi } from "@/lib/api/admin";
 import { ApiRequestError } from "@/lib/api-client";
 import type { AdminProduct } from "@/types/admin";
 
-interface PickedProduct {
+export interface PickedProduct {
   id: string;
   name: string;
   imageUrl: string | null;
@@ -33,7 +33,7 @@ function toPicked(p: AdminProduct): PickedProduct {
 }
 
 /** Search-as-you-type picker over the existing catalog. */
-function ProductPicker({
+export function ProductPicker({
   value,
   onChange,
   label,

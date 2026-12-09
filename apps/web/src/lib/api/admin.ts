@@ -248,3 +248,33 @@ export const adminAnalyticsApi = {
     return apiRequest<AnalyticsReport>(`/admin/analytics?days=${days}`);
   },
 };
+
+export type ProductRequestStatus = "NEW" | "SEARCHING" | "FOUND" | "UNAVAILABLE";
+
+export interface AdminProductRequest {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  productName: string;
+  details: string | null;
+  status: ProductRequestStatus;
+  adminNote: string | null;
+  notifiedAt: string | null;
+  createdAt: string;
+  linkedProduct: { id: string; name: string; slug: string; imageUrl: string | null } | null;
+}
+
+export const adminProductRequestsApi = {
+  list(params: { status?: ProductRequestStatus; page?: number } = {}) {
+    return apiRequest<PaginatedResult<AdminProductRequest> & { counts: Record<string, number> }>(
+      `/admin/product-requests${buildQuery(params)}`,
+    );
+  },
+  update(id: string, input: Record<string, unknown>) {
+    return apiRequest<{ request: AdminProductRequest }>(`/admin/product-requests/${id}`, { method: "PATCH", body: input });
+  },
+  remove(id: string) {
+    return apiRequest<void>(`/admin/product-requests/${id}`, { method: "DELETE" });
+  },
+};

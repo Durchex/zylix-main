@@ -25,7 +25,10 @@ const NAV_SECTIONS: Array<{ title: string; links: Array<{ label: string; href: s
   },
   {
     title: "Orders",
-    links: [{ label: "All Orders", href: "/admin/orders" }],
+    links: [
+      { label: "All Orders", href: "/admin/orders" },
+      { label: "Product Requests", href: "/admin/requests" },
+    ],
   },
   {
     title: "Payments",
