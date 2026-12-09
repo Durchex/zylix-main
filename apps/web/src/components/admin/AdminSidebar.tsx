@@ -9,7 +9,10 @@ import { cn } from "@/lib/utils";
 const NAV_SECTIONS: Array<{ title: string; links: Array<{ label: string; href: string }> }> = [
   {
     title: "Overview",
-    links: [{ label: "Dashboard", href: "/admin" }],
+    links: [
+      { label: "Dashboard", href: "/admin" },
+      { label: "Analytics", href: "/admin/analytics" },
+    ],
   },
   {
     title: "Catalog",
@@ -41,7 +44,10 @@ const NAV_SECTIONS: Array<{ title: string; links: Array<{ label: string; href: s
   },
   {
     title: "Content",
-    links: [{ label: "Blog Posts", href: "/admin/cms/blog" }],
+    links: [
+      { label: "Special Offers (Hero)", href: "/admin/offers" },
+      { label: "Blog Posts", href: "/admin/cms/blog" },
+    ],
   },
   {
     title: "Security",

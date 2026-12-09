@@ -4,7 +4,7 @@
  * Keeping the formats derived from a single source stops them drifting apart
  * (a display change that forgets the link is the usual way that happens).
  */
-export const SUPPORT_PHONE_DISPLAY = "+234 916 823 9607";
+export const SUPPORT_PHONE_DISPLAY = "+234 813 584 4656";
 
 /** E.164 — no spaces, keeps the leading +. What `tel:` expects. */
 export const SUPPORT_PHONE_E164 = SUPPORT_PHONE_DISPLAY.replace(/\s/g, "");

@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/Button";
 import { serverApiRequest } from "@/lib/server-api";
 import Image from "next/image";
 import { formatPrice } from "@/lib/utils";
+import { OfferSlider } from "@/components/home/OfferSlider";
+import type { SpecialOfferView } from "@/types/offer";
 import type { CategorySummary, PaginatedResult, ProductSummary } from "@/types/product";
 
 const HERO_POINTS = [
@@ -46,11 +48,19 @@ export async function HeroBanner() {
   });
   const categories = (result?.categories ?? []).filter((c) => !c.parentId);
 
+  const offerResult = await serverApiRequest<{ offers: SpecialOfferView[] }>("/offers", {
+    revalidate: 120,
+    tags: ["offers"],
+  });
+  const offers = offerResult?.offers ?? [];
+
   // Real catalog photos replace the old drawn silhouettes: up to three
   // products with images, each from a different category so the hero shows range.
-  const catalog = await serverApiRequest<PaginatedResult<ProductSummary>>("/products?pageSize=12", {
-    tags: ["products"],
-  });
+  const catalog = offers.length
+    ? null
+    : await serverApiRequest<PaginatedResult<ProductSummary>>("/products?pageSize=12", {
+        tags: ["products"],
+      });
   const seen = new Set<string>();
   const spotlight = (catalog?.items ?? [])
     .filter((p) => p.primaryImage && !seen.has(p.category.slug) && seen.add(p.category.slug))
@@ -74,6 +84,12 @@ export async function HeroBanner() {
           ))}
         </ul>
       </nav>
+    {offers.length > 0 ? (
+      <div className="min-w-0">
+        <h1 className="sr-only">ZylixStore — Electronics, appliances and special offers in Nigeria</h1>
+        <OfferSlider offers={offers} />
+      </div>
+    ) : (
     <section className="relative overflow-hidden rounded-xl bg-gradient-brand">
       <div className="grid w-full items-center gap-5 px-4 py-5 sm:gap-8 sm:px-6 sm:py-10 lg:grid-cols-2 lg:gap-4 lg:px-10 lg:py-12">
         <div className="text-white">
@@ -145,6 +161,7 @@ export async function HeroBanner() {
         )}
       </div>
     </section>
+    )}
     </div>
   );
 }

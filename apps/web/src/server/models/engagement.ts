@@ -1,0 +1,121 @@
+import "server-only";
+import { Schema, type Types } from "mongoose";
+import { baseSchemaOptions, defineModel, ref } from "./base";
+
+/**
+ * A "special offer": one headline product shown in the home-page slider,
+ * together with the free gifts that come with it. Gifts are either an existing
+ * catalog product (productId) or a one-off item the admin typed in
+ * (name/imageUrl/description) — e.g. a PlayStation that isn't sold on the site.
+ */
+export interface OfferGiftDoc {
+  productId?: Types.ObjectId | null;
+  name?: string | null;
+  imageUrl?: string | null;
+  description?: string | null;
+}
+
+export interface SpecialOfferDoc {
+  _id: Types.ObjectId;
+  productId: Types.ObjectId;
+  gifts: OfferGiftDoc[];
+  /** Optional custom copy; the product's own name/description are used when empty. */
+  headline?: string | null;
+  blurb?: string | null;
+  isActive: boolean;
+  sortOrder: number;
+  startsAt?: Date | null;
+  endsAt?: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const offerSchema = new Schema<SpecialOfferDoc>(
+  {
+    productId: ref("Product", { required: true, index: true }),
+    gifts: [
+      {
+        _id: false,
+        productId: ref("Product", { default: null }),
+        name: { type: String, default: null },
+        imageUrl: { type: String, default: null },
+        description: { type: String, default: null },
+      },
+    ],
+    headline: { type: String, default: null },
+    blurb: { type: String, default: null },
+    isActive: { type: Boolean, default: true },
+    sortOrder: { type: Number, default: 0 },
+    startsAt: { type: Date, default: null },
+    endsAt: { type: Date, default: null },
+  },
+  { ...baseSchemaOptions, timestamps: true },
+);
+
+export const SpecialOffer = defineModel<SpecialOfferDoc>("SpecialOffer", offerSchema);
+
+/** One page view / product view / add-to-cart, batched in from the browser. */
+export const ANALYTICS_EVENT_TYPES = ["PAGE_VIEW", "PRODUCT_VIEW", "ADD_TO_CART", "OFFER_CLICK"] as const;
+export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
+
+export interface AnalyticsEventDoc {
+  _id: Types.ObjectId;
+  type: AnalyticsEventType;
+  visitorId: string;
+  userId?: Types.ObjectId | null;
+  path?: string | null;
+  productId?: Types.ObjectId | null;
+  referrer?: string | null;
+  createdAt: Date;
+}
+
+const analyticsEventSchema = new Schema<AnalyticsEventDoc>(
+  {
+    type: { type: String, enum: ANALYTICS_EVENT_TYPES, required: true },
+    visitorId: { type: String, required: true },
+    userId: ref("User", { default: null }),
+    path: { type: String, default: null },
+    productId: ref("Product", { default: null }),
+    referrer: { type: String, default: null },
+  },
+  { ...baseSchemaOptions, timestamps: { createdAt: true, updatedAt: false } },
+);
+analyticsEventSchema.index({ createdAt: -1, type: 1 });
+analyticsEventSchema.index({ productId: 1, type: 1, createdAt: -1 });
+// Raw events are only useful for recent trends; Mongo drops them after 90 days.
+analyticsEventSchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 90 });
+
+export const AnalyticsEvent = defineModel<AnalyticsEventDoc>("AnalyticsEvent", analyticsEventSchema);
+
+/** The latest contents of one visitor's cart, so abandoned carts can be followed up. */
+export interface CartSnapshotDoc {
+  _id: Types.ObjectId;
+  visitorId: string;
+  userId?: Types.ObjectId | null;
+  items: Array<{ productId: Types.ObjectId; name: string; quantity: number; unitPrice: number }>;
+  total: number;
+  startedAt: Date;
+  updatedAt: Date;
+}
+
+const cartSnapshotSchema = new Schema<CartSnapshotDoc>(
+  {
+    visitorId: { type: String, required: true, unique: true },
+    userId: ref("User", { default: null, index: true }),
+    items: [
+      {
+        _id: false,
+        productId: ref("Product", { required: true }),
+        name: { type: String, required: true },
+        quantity: { type: Number, required: true },
+        unitPrice: { type: Number, required: true },
+      },
+    ],
+    total: { type: Number, default: 0 },
+    startedAt: { type: Date, default: Date.now },
+  },
+  { ...baseSchemaOptions, timestamps: { createdAt: false, updatedAt: true } },
+);
+cartSnapshotSchema.index({ updatedAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 60 });
+
+export const CartSnapshot = defineModel<CartSnapshotDoc>("CartSnapshot", cartSnapshotSchema);

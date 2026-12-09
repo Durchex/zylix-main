@@ -1,3 +1,4 @@
+import { revalidatePath, revalidateTag } from "next/cache";
 import { withRoute, readJson, readQuery } from "@/server/http/route";
 import { requireRole } from "@/server/http/auth";
 import { adminBlogService } from "@/server/services/admin/blog.service";
@@ -14,6 +15,9 @@ export const POST = withRoute(
     const admin = requireRole(req, "ADMIN");
     const input = createBlogPostSchema.parse(await readJson(req));
     const post = await adminBlogService.create(admin.id, input);
+    revalidateTag("blog", "max");
+    revalidatePath("/blog");
+    revalidatePath("/");
     return { post };
   },
   { status: 201 },

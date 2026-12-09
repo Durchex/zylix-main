@@ -312,6 +312,12 @@ export function Header({ initialCategories = [] }: { initialCategories?: Categor
           </nav>
 
           <Link
+            href="/blog"
+            className="flex h-9 shrink-0 items-center rounded-lg px-3 text-sm font-semibold text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-brand-600 dark:text-neutral-300 dark:hover:bg-surface-800"
+          >
+            Blog
+          </Link>
+          <Link
             href="/deals"
             className="flex h-9 shrink-0 items-center rounded-lg bg-deal-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-deal-700"
           >
@@ -345,6 +351,15 @@ export function Header({ initialCategories = [] }: { initialCategories?: Categor
                 </Link>
               </li>
             ))}
+            <li>
+              <Link
+                href="/blog"
+                onClick={closeMenus}
+                className="block rounded-lg px-3 py-2 hover:bg-neutral-100 dark:hover:bg-surface-800"
+              >
+                Blog &amp; Reviews
+              </Link>
+            </li>
             <li>
               <Link
                 href="/deals"

@@ -7,9 +7,13 @@ import { serverApiRequest } from "@/lib/server-api";
 import type { BlogPostSummary } from "@/types/blog";
 import type { PaginatedResult } from "@/types/product";
 
+export const revalidate = 300;
+
 export const metadata: Metadata = {
   title: "Blog",
-  description: "Buying guides, product comparisons, and tech news from ZylixStore.",
+  description: "Buying guides, product reviews, comparisons and tech news from ZylixStore — Nigeria's electronics store.",
+  alternates: { canonical: "/blog" },
+  openGraph: { title: "The ZylixStore Blog", url: "/blog", type: "website" },
 };
 
 function formatDate(date: string) {
@@ -25,7 +29,7 @@ export default async function BlogPage() {
   const [featured, ...rest] = posts;
 
   return (
-    <Container className="py-12">
+    <Container className="py-8 sm:py-12">
       <h1 className="text-3xl font-bold tracking-tight text-ink-900 dark:text-neutral-50">
         The ZylixStore Blog
       </h1>

@@ -4,6 +4,7 @@ import { Footer } from "@/components/layout/Footer";
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { StoreHydrator } from "@/components/providers/StoreHydrator";
+import { AnalyticsTracker } from "@/components/providers/AnalyticsTracker";
 import { serverApiRequest } from "@/lib/server-api";
 import type { CategorySummary } from "@/types/product";
 import { SessionProvider } from "@/components/providers/SessionProvider";
@@ -12,6 +13,7 @@ import { CartDrawerProvider } from "@/components/cart/CartDrawerProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.APP_URL ?? "https://www.zylixstore.online"),
   title: {
     default: "ZylixStore — Electronics. Better Living.",
     template: "%s | ZylixStore",
@@ -40,6 +42,7 @@ export default async function RootLayout({
       <body className="flex min-h-screen flex-col overflow-x-hidden pb-14 font-sans antialiased md:pb-0">
         <ThemeProvider>
           <StoreHydrator />
+          <AnalyticsTracker />
           <SessionProvider>
             <CartDrawerProvider>
               <AnnouncementBar />

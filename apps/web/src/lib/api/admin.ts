@@ -188,3 +188,63 @@ export const adminAuditLogApi = {
     return apiRequest<PaginatedResult<AuditLogEntry>>(`/admin/audit-log${buildQuery(params)}`);
   },
 };
+
+export interface AdminOffer {
+  id: string;
+  headline: string;
+  blurb: string;
+  isActive: boolean;
+  sortOrder: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  product: { id: string; slug: string; name: string; imageUrl: string | null; basePrice: string; compareAtPrice: string | null; currency: string };
+  gifts: Array<{ name: string; imageUrl: string | null; description: string | null; productSlug: string | null }>;
+  /** Raw stored values (ids), used to refill the edit form. */
+  raw?: { productId: string; gifts: Array<{ productId?: string | null; name?: string | null; imageUrl?: string | null; description?: string | null }> };
+}
+
+export const adminOffersApi = {
+  list() {
+    return apiRequest<{ items: AdminOffer[] }>("/admin/offers");
+  },
+  getById(id: string) {
+    return apiRequest<{ offer: AdminOffer }>(`/admin/offers/${id}`);
+  },
+  create(input: Record<string, unknown>) {
+    return apiRequest<{ offer: AdminOffer }>("/admin/offers", { method: "POST", body: input });
+  },
+  update(id: string, input: Record<string, unknown>) {
+    return apiRequest<{ offer: AdminOffer }>(`/admin/offers/${id}`, { method: "PATCH", body: input });
+  },
+  remove(id: string) {
+    return apiRequest<void>(`/admin/offers/${id}`, { method: "DELETE" });
+  },
+};
+
+export interface AnalyticsReport {
+  days: number;
+  visitors: number;
+  pageViews: number;
+  visitorsToday: number;
+  daily: Array<{ date: string; visitors: number; pageViews: number }>;
+  topViewed: Array<{ id: string; name: string; slug: string | null; imageUrl: string | null; views: number; visitors: number }>;
+  topCarted: Array<{ id: string; name: string; slug: string | null; imageUrl: string | null; adds: number; visitors: number }>;
+  topPages: Array<{ path: string; views: number }>;
+  topReferrers: Array<{ referrer: string; visits: number }>;
+  abandonedCarts: Array<{
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    items: Array<{ name: string; quantity: number; unitPrice: number }>;
+    total: number;
+    updatedAt: string;
+  }>;
+  guestAbandoned: { carts: number; value: number };
+}
+
+export const adminAnalyticsApi = {
+  report(days: number) {
+    return apiRequest<AnalyticsReport>(`/admin/analytics?days=${days}`);
+  },
+};

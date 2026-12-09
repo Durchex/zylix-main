@@ -1,0 +1,98 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "@/components/ui/AppLink";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { Alert } from "@/components/ui/Alert";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { adminOffersApi, type AdminOffer } from "@/lib/api/admin";
+import { ApiRequestError } from "@/lib/api-client";
+import { formatPrice } from "@/lib/utils";
+
+export default function AdminOffersPage() {
+  const [offers, setOffers] = useState<AdminOffer[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    adminOffersApi
+      .list()
+      .then((res) => setOffers(res.items))
+      .catch((err) => setError(err instanceof ApiRequestError ? err.message : "Something went wrong."));
+  }, []);
+  useEffect(load, [load]);
+
+  async function toggle(offer: AdminOffer) {
+    try {
+      await adminOffersApi.update(offer.id, { isActive: !offer.isActive });
+      load();
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : "Something went wrong.");
+    }
+  }
+
+  async function remove(offer: AdminOffer) {
+    if (!confirm(`Delete the offer for "${offer.product.name}"?`)) return;
+    try {
+      await adminOffersApi.remove(offer.id);
+      load();
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : "Something went wrong.");
+    }
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-ink-900 dark:text-neutral-50">Special Offers</h1>
+          <p className="mt-1 max-w-xl text-sm text-neutral-500">
+            These slide across the top of the home page. Pick a product, add the free gifts that come with it, and
+            the slide builds itself from the product&apos;s photo, name, price and description.
+          </p>
+        </div>
+        <Link href="/admin/offers/new">
+          <Button>New offer</Button>
+        </Link>
+      </div>
+
+      {error && <Alert variant="error" className="mt-4">{error}</Alert>}
+
+      <div className="mt-6 space-y-3">
+        {!offers && !error && <Skeleton className="h-28 w-full" />}
+        {offers?.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-neutral-300 p-10 text-center text-sm text-neutral-500">
+            No special offers yet. The home page shows the standard banner until you add one.
+          </div>
+        )}
+        {offers?.map((offer) => (
+          <div key={offer.id} className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-surface-800 dark:bg-surface-900 sm:flex-row sm:items-center">
+            <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-50">
+              {offer.product.imageUrl && <Image src={offer.product.imageUrl} alt="" fill sizes="80px" className="object-contain p-1" />}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="truncate font-semibold text-ink-900 dark:text-neutral-50">{offer.product.name}</p>
+                <Badge variant={offer.isActive ? "success" : "neutral"}>{offer.isActive ? "Live" : "Hidden"}</Badge>
+              </div>
+              <p className="text-sm text-neutral-500">{formatPrice(Number(offer.product.basePrice), offer.product.currency)}</p>
+              <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+                {offer.gifts.length > 0 ? `Free: ${offer.gifts.map((g) => g.name).join(", ")}` : "No free gifts attached"}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => toggle(offer)}>
+                {offer.isActive ? "Hide" : "Show"}
+              </Button>
+              <Link href={`/admin/offers/${offer.id}`}>
+                <Button variant="outline" size="sm">Edit</Button>
+              </Link>
+              <Button variant="outline" size="sm" onClick={() => remove(offer)}>Delete</Button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

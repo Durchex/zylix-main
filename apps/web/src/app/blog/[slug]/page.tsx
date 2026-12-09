@@ -8,6 +8,12 @@ import { serverApiFetch, serverApiRequest } from "@/lib/server-api";
 import type { BlogPostDetail, BlogPostSummary } from "@/types/blog";
 import type { PaginatedResult } from "@/types/product";
 
+// Rendered once, then served from cache and refreshed every 5 minutes (like product pages).
+export const revalidate = 300;
+export async function generateStaticParams() {
+  return [];
+}
+
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
 }
@@ -34,10 +40,25 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   const post = await getPost(slug).catch(() => null);
   if (!post) return {};
 
+  const description = post.seoDescription ?? post.excerpt ?? undefined;
   return {
     title: post.seoTitle ?? post.title,
-    description: post.seoDescription ?? post.excerpt ?? undefined,
-    openGraph: post.coverImageUrl ? { images: [post.coverImageUrl] } : undefined,
+    description,
+    alternates: { canonical: `/blog/${post.slug}` },
+    openGraph: {
+      type: "article",
+      title: post.seoTitle ?? post.title,
+      description,
+      url: `/blog/${post.slug}`,
+      publishedTime: post.publishedAt ?? undefined,
+      images: post.coverImageUrl ? [post.coverImageUrl] : undefined,
+    },
+    twitter: {
+      card: post.coverImageUrl ? "summary_large_image" : "summary",
+      title: post.seoTitle ?? post.title,
+      description,
+      images: post.coverImageUrl ? [post.coverImageUrl] : undefined,
+    },
   };
 }
 
@@ -50,16 +71,29 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   }
 
   const relatedPosts = await getRelatedPosts(slug);
+  const base = process.env.APP_URL ?? "https://www.zylixstore.online";
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.seoDescription ?? post.excerpt ?? undefined,
+    image: post.coverImageUrl ?? undefined,
+    datePublished: post.publishedAt,
+    author: post.author ? { "@type": "Person", name: `${post.author.firstName} ${post.author.lastName}`.trim() } : undefined,
+    publisher: { "@type": "Organization", name: "ZylixStore", url: base },
+    mainEntityOfPage: `${base}/blog/${post.slug}`,
+  };
 
   return (
-    <Container className="max-w-3xl py-12">
+    <Container className="max-w-3xl py-8 sm:py-12">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <Link href="/blog" className="text-sm font-medium text-brand-600 hover:underline">
         ← Back to Blog
       </Link>
 
-      <h1 className="mt-4 text-3xl font-bold tracking-tight text-ink-900">{post.title}</h1>
+      <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink-900 dark:text-neutral-50 sm:text-3xl">{post.title}</h1>
       <p className="mt-2 text-sm text-neutral-500">
-        By {post.author.firstName} {post.author.lastName} ·{" "}
+        {post.author ? `By ${post.author.firstName} ${post.author.lastName} · ` : ""}
         {new Date(post.publishedAt).toLocaleDateString("en-NG", {
           year: "numeric",
           month: "long",
@@ -69,14 +103,14 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
       {post.coverImageUrl && (
         <div className="relative mt-8 aspect-video overflow-hidden rounded-2xl bg-neutral-50">
-          <Image src={post.coverImageUrl} alt={post.title} fill className="object-cover" />
+          <Image src={post.coverImageUrl} alt={post.title} fill priority sizes="(min-width: 768px) 48rem, 100vw" className="object-cover" />
         </div>
       )}
 
       {/* contentHtml is authored exclusively through the admin CMS editor (Milestone 9),
           which is responsible for sanitizing this HTML before it's persisted. */}
       <div
-        className="prose prose-neutral mt-8 max-w-none text-neutral-700 dark:prose-invert dark:text-neutral-300"
+        className="blog-content mt-8"
         dangerouslySetInnerHTML={{ __html: post.contentHtml }}
       />
 
