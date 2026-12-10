@@ -49,6 +49,7 @@ const NAV_SECTIONS: Array<{ title: string; links: Array<{ label: string; href: s
     title: "Content",
     links: [
       { label: "Special Offers (Hero)", href: "/admin/offers" },
+      { label: "Flash Sales", href: "/admin/flash-sales" },
       { label: "Blog Posts", href: "/admin/cms/blog" },
     ],
   },

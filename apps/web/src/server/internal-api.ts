@@ -33,6 +33,9 @@ async function resolveRoute(pathname: string): Promise<ResolvedRoute | null> {
       };
     }
   }
+  if (segments.length === 1 && a === "flash-sales") {
+    return { handler: (await import("@/app/api/v1/flash-sales/route")).GET as RouteHandler, params: {} };
+  }
   if (segments.length === 1 && a === "offers") {
     return { handler: (await import("@/app/api/v1/offers/route")).GET as RouteHandler, params: {} };
   }

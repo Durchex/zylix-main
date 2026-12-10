@@ -8,5 +8,11 @@
     "src/app/api/**/route.ts": {
       "maxDuration": 15
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/v1/cron/flash-sales",
+      "schedule": "0 0 * * *"
+    }
+  ]
 }

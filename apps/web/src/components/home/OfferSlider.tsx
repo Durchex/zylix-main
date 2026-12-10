@@ -6,7 +6,7 @@ import Link from "@/components/ui/AppLink";
 import { formatPrice } from "@/lib/utils";
 import type { SpecialOfferView } from "@/types/offer";
 
-const AUTOPLAY_MS = 6500;
+const AUTOPLAY_MS = 5000;
 
 /**
  * Home-page hero: one slide per special offer. Every slide uses the same
@@ -22,35 +22,53 @@ export function OfferSlider({ offers }: { offers: SpecialOfferView[] }) {
 
   const go = useCallback((next: number) => setIndex(((next % count) + count) % count), [count]);
 
+  // Advance on a timer. Only pause while someone is actually interacting (mouse over it,
+  // a finger on it) or the tab is hidden. It deliberately does NOT switch off for the
+  // "reduce motion" setting any more: many phones have that enabled, which made the
+  // slider look frozen — instead the slide change just happens without the animation.
   useEffect(() => {
     if (count < 2 || paused) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setIndex((i) => (i + 1) % count), AUTOPLAY_MS);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") setIndex((i) => (i + 1) % count);
+    }, AUTOPLAY_MS);
     return () => window.clearInterval(timer);
-  }, [count, paused]);
+  }, [count, paused, index]);
+
+  // A touch or hover pause always ends, even if the matching "leave"/"end" event never arrives
+  // (some mobile browsers drop touchend/mouseleave).
+  const resumeTimer = useRef<number | null>(null);
+  const holdFor = useCallback((ms: number) => {
+    setPaused(true);
+    if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+    resumeTimer.current = window.setTimeout(() => setPaused(false), ms);
+  }, []);
+  useEffect(() => () => { if (resumeTimer.current) window.clearTimeout(resumeTimer.current); }, []);
 
   return (
     <section
       aria-roledescription="carousel"
       aria-label="Special offers"
       className="relative min-w-0 overflow-hidden rounded-xl bg-gradient-brand text-white"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      onMouseEnter={() => holdFor(15000)}
+      onMouseLeave={() => {
+        if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+        setPaused(false);
+      }}
       onTouchStart={(e) => {
         touchStartX.current = e.touches[0]!.clientX;
-        setPaused(true);
+        holdFor(8000);
       }}
       onTouchEnd={(e) => {
         const start = touchStartX.current;
         touchStartX.current = null;
-        setPaused(false);
+        holdFor(4000);
         if (start === null) return;
         const dx = e.changedTouches[0]!.clientX - start;
         if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
       }}
     >
       <div
-        className="flex transition-transform duration-500 ease-out motion-reduce:transition-none"
+        className="flex transition-transform duration-500 ease-out motion-reduce:duration-0"
         style={{ transform: `translateX(-${index * 100}%)` }}
       >
         {offers.map((offer, i) => (

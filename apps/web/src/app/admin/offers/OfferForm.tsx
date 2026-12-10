@@ -17,6 +17,7 @@ export interface PickedProduct {
   id: string;
   name: string;
   imageUrl: string | null;
+  basePrice?: number;
 }
 
 interface GiftDraft {
@@ -29,7 +30,7 @@ interface GiftDraft {
 }
 
 function toPicked(p: AdminProduct): PickedProduct {
-  return { id: p.id, name: p.name, imageUrl: p.images?.[0]?.url ?? null };
+  return { id: p.id, name: p.name, imageUrl: p.images?.[0]?.url ?? null, basePrice: Number(p.basePrice) };
 }
 
 /** Search-as-you-type picker over the existing catalog. */

@@ -1,6 +1,7 @@
 import { Container } from "@/components/ui/Container";
 import { HeroBanner } from "@/components/home/HeroBanner";
 import { CategoryGrid } from "@/components/home/CategoryGrid";
+import { FlashSaleSection } from "@/components/home/FlashSaleSection";
 import { DealsCountdownBanner } from "@/components/home/DealsCountdownBanner";
 import { FeaturedProducts } from "@/components/home/FeaturedProducts";
 import { CategorySections } from "@/components/home/CategorySections";
@@ -46,6 +47,8 @@ export default function HomePage() {
       <HeroBanner />
 
       <CategoryGrid />
+
+      <FlashSaleSection />
 
       <DealsCountdownBanner />
 

@@ -158,3 +158,73 @@ const productRequestSchema = new Schema<ProductRequestDoc>(
 productRequestSchema.index({ createdAt: -1 });
 
 export const ProductRequest = defineModel<ProductRequestDoc>("ProductRequest", productRequestSchema);
+
+/**
+ * A flash sale: a set of products sold at a sale price between two moments.
+ *
+ * While a sale is live, each product's own price is switched to the sale price
+ * (and its old price becomes the struck-through "compare at" price), so the
+ * cart, checkout and every product page charge exactly what's advertised. The
+ * original prices are kept on the item (`original`) and put back when the sale
+ * ends — see flashSale.service.ts.
+ */
+export interface FlashSaleItemDoc {
+  productId: Types.ObjectId;
+  salePrice: number;
+  applied: boolean;
+  original?: {
+    basePrice: number;
+    compareAtPrice: number | null;
+    variants: Array<{ variantId: Types.ObjectId; price: number; compareAtPrice: number | null }>;
+  } | null;
+}
+
+export interface FlashSaleDoc {
+  _id: Types.ObjectId;
+  name: string;
+  isActive: boolean;
+  startsAt: Date;
+  endsAt: Date;
+  items: FlashSaleItemDoc[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const flashSaleSchema = new Schema<FlashSaleDoc>(
+  {
+    name: { type: String, required: true },
+    isActive: { type: Boolean, default: true },
+    startsAt: { type: Date, required: true },
+    endsAt: { type: Date, required: true },
+    items: [
+      {
+        _id: false,
+        productId: ref("Product", { required: true }),
+        salePrice: { type: Number, required: true, min: 0 },
+        applied: { type: Boolean, default: false },
+        original: {
+          type: new Schema(
+            {
+              basePrice: Number,
+              compareAtPrice: { type: Number, default: null },
+              variants: [
+                {
+                  _id: false,
+                  variantId: ref("ProductVariant", { required: true }),
+                  price: Number,
+                  compareAtPrice: { type: Number, default: null },
+                },
+              ],
+            },
+            { _id: false },
+          ),
+          default: null,
+        },
+      },
+    ],
+  },
+  { ...baseSchemaOptions, timestamps: true },
+);
+flashSaleSchema.index({ endsAt: 1, startsAt: 1 });
+
+export const FlashSale = defineModel<FlashSaleDoc>("FlashSale", flashSaleSchema);

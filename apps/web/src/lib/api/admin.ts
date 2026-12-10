@@ -278,3 +278,39 @@ export const adminProductRequestsApi = {
     return apiRequest<void>(`/admin/product-requests/${id}`, { method: "DELETE" });
   },
 };
+
+export interface AdminFlashSale {
+  id: string;
+  name: string;
+  isActive: boolean;
+  startsAt: string;
+  endsAt: string;
+  state: "LIVE" | "SCHEDULED" | "ENDED" | "OFF";
+  items: Array<{
+    productId: string;
+    name: string;
+    slug: string | null;
+    imageUrl: string | null;
+    salePrice: number;
+    originalPrice: number;
+    applied: boolean;
+  }>;
+}
+
+export const adminFlashSalesApi = {
+  list() {
+    return apiRequest<{ items: AdminFlashSale[] }>("/admin/flash-sales");
+  },
+  getById(id: string) {
+    return apiRequest<{ sale: AdminFlashSale }>(`/admin/flash-sales/${id}`);
+  },
+  create(input: Record<string, unknown>) {
+    return apiRequest<{ sale: AdminFlashSale }>("/admin/flash-sales", { method: "POST", body: input });
+  },
+  update(id: string, input: Record<string, unknown>) {
+    return apiRequest<{ sale: AdminFlashSale }>(`/admin/flash-sales/${id}`, { method: "PUT", body: input });
+  },
+  remove(id: string) {
+    return apiRequest<void>(`/admin/flash-sales/${id}`, { method: "DELETE" });
+  },
+};
