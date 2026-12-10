@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import Image from "next/image";
 import { formatPrice } from "@/lib/utils";
 import { adminOrdersApi } from "@/lib/api/admin";
 import { ApiRequestError } from "@/lib/api-client";
@@ -32,6 +33,9 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
   const [carrier, setCarrier] = useState("");
   const [isUpdatingTracking, setIsUpdatingTracking] = useState(false);
   const [trackingError, setTrackingError] = useState<string | null>(null);
+  const [statusNote, setStatusNote] = useState("");
+  const [rejectReason, setRejectReason] = useState("");
+  const [paymentBusy, setPaymentBusy] = useState(false);
   const [isBooking, setIsBooking] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
 
@@ -51,12 +55,43 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
     setIsUpdating(true);
     setError(null);
     try {
-      const res = await adminOrdersApi.updateStatus(orderId, nextStatus);
+      const res = await adminOrdersApi.updateStatus(orderId, nextStatus, statusNote.trim() || undefined);
       setOrder(res.order);
+      setStatusNote("");
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Something went wrong.");
     } finally {
       setIsUpdating(false);
+    }
+  }
+
+  async function confirmPayment() {
+    if (!confirm("Confirm that the money for this order has been received?")) return;
+    setPaymentBusy(true);
+    setError(null);
+    try {
+      const res = await adminOrdersApi.updateStatus(orderId, "PAID", "Payment confirmed");
+      setOrder(res.order);
+      setNextStatus(res.order.status);
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : "Something went wrong.");
+    } finally {
+      setPaymentBusy(false);
+    }
+  }
+
+  async function rejectReceipt() {
+    if (!rejectReason.trim()) return setError("Say why the receipt is being rejected so the customer knows what to fix.");
+    setPaymentBusy(true);
+    setError(null);
+    try {
+      const res = await adminOrdersApi.rejectReceipt(orderId, rejectReason.trim());
+      setOrder(res.order);
+      setRejectReason("");
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : "Something went wrong.");
+    } finally {
+      setPaymentBusy(false);
     }
   }
 
@@ -173,6 +208,59 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
       </Card>
 
       <Card>
+        <CardHeader className="flex items-center justify-between">
+          <p className="font-semibold text-ink-900">Payment</p>
+          {order.payments?.[0] && (
+            <Badge variant={order.payments[0].status === "SUCCESS" ? "success" : "warning"}>
+              {order.payments[0].provider.replace("_", " ")} · {order.payments[0].status}
+            </Badge>
+          )}
+        </CardHeader>
+        <CardBody className="space-y-3 text-sm">
+          {order.payments?.[0]?.provider !== "BANK_TRANSFER" ? (
+            <p className="text-neutral-500">Paid through an online method — no receipt is needed.</p>
+          ) : order.receiptUrl ? (
+            <>
+              <p className="text-neutral-500">
+                Receipt uploaded {order.receiptUploadedAt ? new Date(order.receiptUploadedAt).toLocaleString("en-NG") : ""}. Check it
+                against your bank account for {formatPrice(Number(order.total), order.currency)}.
+              </p>
+              <a href={order.receiptUrl} target="_blank" rel="noreferrer noopener" className="relative block h-80 w-full max-w-md overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50">
+                <Image src={order.receiptUrl} alt="Customer payment receipt" fill sizes="448px" className="object-contain" />
+              </a>
+              {order.status === "PENDING" && (
+                <div className="space-y-3">
+                  <Button onClick={confirmPayment} isLoading={paymentBusy}>
+                    Confirm payment received
+                  </Button>
+                  <div className="flex flex-wrap items-end gap-2">
+                    <div className="min-w-0 flex-1 sm:max-w-sm">
+                      <Input label="Or reject it (reason shown to customer)" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="e.g. Amount doesn't match" />
+                    </div>
+                    <Button variant="outline" onClick={rejectReceipt} isLoading={paymentBusy}>
+                      Reject receipt
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="text-neutral-500">
+                {order.status === "PENDING" ? "Waiting for the customer to upload their transfer receipt." : "No receipt was uploaded."}
+              </p>
+              {order.receiptRejectedNote && <p className="text-xs text-error">Last receipt rejected: {order.receiptRejectedNote}</p>}
+              {order.status === "PENDING" && (
+                <Button variant="outline" onClick={confirmPayment} isLoading={paymentBusy}>
+                  Mark as paid without a receipt
+                </Button>
+              )}
+            </>
+          )}
+        </CardBody>
+      </Card>
+
+      <Card>
         <CardHeader>
           <p className="font-semibold text-ink-900">Update status</p>
         </CardHeader>
@@ -189,6 +277,9 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
               </option>
             ))}
           </Select>
+          <div className="min-w-0 flex-1 sm:max-w-sm">
+            <Input label="Note for the customer (optional)" value={statusNote} onChange={(e) => setStatusNote(e.target.value)} placeholder="e.g. Left Port Harcourt hub, arriving tomorrow" maxLength={500} />
+          </div>
           <Button onClick={handleUpdateStatus} isLoading={isUpdating}>
             Update status
           </Button>
@@ -295,7 +386,10 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
         <CardBody className="divide-y divide-neutral-200 p-0">
           {order.statusHistory.map((entry) => (
             <div key={entry.id} className="flex justify-between p-4 text-sm">
-              <span className="text-ink-900">{entry.status}</span>
+              <span className="text-ink-900">
+                {entry.status}
+                {entry.note && <span className="block text-xs text-neutral-500">{entry.note}</span>}
+              </span>
               <span className="text-neutral-500">
                 {new Date(entry.createdAt).toLocaleString("en-NG")}
               </span>

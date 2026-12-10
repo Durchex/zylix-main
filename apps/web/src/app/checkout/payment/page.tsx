@@ -13,6 +13,7 @@ import { useCartPriceSync } from "@/lib/use-cart-price-sync";
 import { formatPrice, cn } from "@/lib/utils";
 import { useCartStore } from "@/store/cart.store";
 import { apiRequest, ApiRequestError } from "@/lib/api-client";
+import { BankDetailsCard, type BankDetails } from "@/components/checkout/BankDetailsCard";
 import { readCheckoutAddress, type StoredCheckoutAddress } from "@/lib/checkout";
 
 interface PaymentMethod {
@@ -20,6 +21,7 @@ interface PaymentMethod {
   label: string;
   detail: string;
   primary: boolean;
+  bankDetails?: BankDetails;
 }
 
 interface Courier {
@@ -303,6 +305,17 @@ export default function CheckoutPaymentPage() {
                     />
                   </button>
                 ))}
+                {selectedMethod === "BANK_TRANSFER" && (() => {
+                  const bank = methods.find((m) => m.provider === "BANK_TRANSFER")?.bankDetails;
+                  return bank ? (
+                    <div className="space-y-2">
+                      <BankDetailsCard bank={bank} amount={subtotal + shippingFee} currency={currency} />
+                      <p className="text-xs text-neutral-500">
+                        Place your order, then upload your transfer receipt on the next page so we can confirm it.
+                      </p>
+                    </div>
+                  ) : null;
+                })()}
               </div>
             )}
           </section>

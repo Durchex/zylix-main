@@ -69,6 +69,15 @@ export default function OrderDetailPage() {
         })}
       </p>
 
+      {order.status === "PENDING" && order.payments?.[0]?.provider === "BANK_TRANSFER" && (
+        <Alert variant="warning" className="mt-4">
+          Waiting for your bank transfer.{" "}
+          <Link href={`/checkout/confirmation/${order.id}`} className="font-semibold underline">
+            See the bank details and upload your receipt
+          </Link>
+        </Alert>
+      )}
+
       {(order.trackingNumber || order.statusHistory.length > 0) && (
         <Card className="mt-6">
           <CardHeader>

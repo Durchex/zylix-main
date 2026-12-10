@@ -323,7 +323,7 @@ export const orderService = {
     if (!Types.ObjectId.isValid(orderId)) {
       throw new ApiError(404, "Order not found");
     }
-    const order = await Order.findById(orderId).select("orderNumber total currency status").lean();
+    const order = await Order.findById(orderId).select("orderNumber total currency status receiptUrl receiptUploadedAt receiptRejectedNote").lean();
     if (!order) {
       throw new ApiError(404, "Order not found");
     }
@@ -349,7 +349,36 @@ export const orderService = {
       status: order.status,
       paymentProvider: payment?.provider ?? null,
       bankTransfer,
+      receiptUrl: order.receiptUrl ?? null,
+      receiptUploadedAt: order.receiptUploadedAt ?? null,
+      receiptRejectedNote: order.receiptRejectedNote ?? null,
     };
+  },
+
+  /**
+   * Bank-transfer customers attach proof of payment here. The order id is the
+   * bearer secret (same as the confirmation page). Only an unpaid order that
+   * is actually paying by bank transfer can take a receipt, and a new upload
+   * replaces the previous one.
+   */
+  async attachReceipt(orderId: string, url: string) {
+    if (!Types.ObjectId.isValid(orderId)) throw new ApiError(404, "Order not found");
+    const order = await Order.findById(orderId).select("status").lean();
+    if (!order) throw new ApiError(404, "Order not found");
+    const payment = await Payment.findOne({ orderId: order._id }).select("provider").sort({ createdAt: -1 }).lean();
+    if (payment?.provider !== "BANK_TRANSFER") throw new ApiError(400, "This order isn't paid by bank transfer");
+    if (order.status !== "PENDING") throw new ApiError(400, "This order no longer needs a payment receipt");
+
+    await Order.updateOne(
+      { _id: orderId },
+      { receiptUrl: url, receiptUploadedAt: new Date(), receiptRejectedNote: null },
+    );
+    await OrderStatusHistory.create({
+      orderId,
+      status: "PENDING",
+      note: "Payment receipt uploaded — awaiting confirmation",
+    });
+    return { receiptUrl: url };
   },
 
   async track(orderNumber: string, email: string) {
@@ -362,6 +391,7 @@ export const orderService = {
       throw new ApiError(404, "We couldn't find an order matching those details");
     }
 
+    const history = await OrderStatusHistory.find({ orderId: order._id }).sort({ createdAt: 1 }).lean();
     return {
       orderNumber: order.orderNumber,
       status: order.status,
@@ -370,6 +400,7 @@ export const orderService = {
       carrier: order.carrier ?? null,
       shippedAt: order.shippedAt ?? null,
       estimatedDelivery: null as string | null,
+      history: history.map((h) => ({ status: h.status, note: h.note ?? null, createdAt: h.createdAt })),
     };
   },
 

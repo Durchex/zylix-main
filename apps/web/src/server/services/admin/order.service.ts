@@ -39,6 +39,7 @@ async function toSummary(order: OrderDoc, userById: Map<string, UserRef>) {
     total: String(order.total),
     currency: order.currency,
     placedAt: order.placedAt,
+    receiptUploaded: Boolean(order.receiptUrl),
     user: order.userId ? userById.get(String(order.userId)) ?? null : null,
   };
 }
@@ -120,6 +121,10 @@ export const adminOrderService = {
     }
 
     await Order.updateOne({ _id: id }, { status: input.status });
+    // Confirming payment (e.g. after checking a bank-transfer receipt) also settles the payment record.
+    if (input.status === "PAID" && existing.status === "PENDING") {
+      await Payment.updateMany({ orderId: id, status: "PENDING" }, { status: "SUCCESS" });
+    }
     await OrderStatusHistory.create({
       orderId: id,
       status: input.status,
@@ -127,6 +132,21 @@ export const adminOrderService = {
       changedBy: adminUserId,
     });
 
+    return toDetail((await Order.findById(id).lean()) as OrderDoc);
+  },
+
+  async rejectReceipt(id: string, reason: string, adminUserId: string) {
+    if (!Types.ObjectId.isValid(id)) throw new ApiError(404, "Order not found");
+    const existing = await Order.findById(id).lean<OrderDoc>();
+    if (!existing) throw new ApiError(404, "Order not found");
+    if (!existing.receiptUrl) throw new ApiError(400, "No receipt has been uploaded for this order");
+    await Order.updateOne({ _id: id }, { receiptUrl: null, receiptUploadedAt: null, receiptRejectedNote: reason });
+    await OrderStatusHistory.create({
+      orderId: id,
+      status: existing.status,
+      note: `Receipt rejected: ${reason}`,
+      changedBy: adminUserId,
+    });
     return toDetail((await Order.findById(id).lean()) as OrderDoc);
   },
 

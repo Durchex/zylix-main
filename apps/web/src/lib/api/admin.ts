@@ -118,6 +118,12 @@ export const adminOrdersApi = {
       body: { status, note },
     });
   },
+  rejectReceipt(id: string, reason: string) {
+    return apiRequest<{ order: AdminOrderDetail }>(`/admin/orders/${id}/receipt`, {
+      method: "DELETE",
+      body: { reason },
+    });
+  },
   updateTracking(id: string, trackingNumber: string, carrier: string) {
     return apiRequest<{ order: AdminOrderDetail }>(`/admin/orders/${id}/tracking`, {
       method: "PATCH",

@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { serverApiFetch } from "@/lib/server-api";
-import { formatPrice } from "@/lib/utils";
+import { BankDetailsCard } from "@/components/checkout/BankDetailsCard";
+import { ReceiptUpload } from "@/components/checkout/ReceiptUpload";
 
 export const metadata: Metadata = {
   title: "Order Confirmed",
@@ -27,6 +28,8 @@ interface OrderConfirmation {
     accountNumber: string;
     instructions: string | null;
   } | null;
+  receiptUrl: string | null;
+  receiptRejectedNote: string | null;
 }
 
 export default async function CheckoutConfirmationPage({ params }: ConfirmationPageProps) {
@@ -75,55 +78,26 @@ export default async function CheckoutConfirmationPage({ params }: ConfirmationP
             Order <span className="font-medium text-ink-900 dark:text-neutral-100">{result.order.orderNumber}</span> has
             been created.{" "}
             {result.order.bankTransfer
-              ? "Transfer the total to the account below and we'll confirm it within 1 business day."
+              ? "Transfer the total to the account below, then upload your receipt and we'll confirm it within 1 business day."
               : "If you were redirected here after paying, your payment is still being confirmed — check back shortly."}
           </>
         )}
       </p>
       {result.order.bankTransfer && (
-        <div className="mt-8 w-full rounded-2xl border border-neutral-200 bg-white p-5 text-left dark:border-surface-800 dark:bg-surface-900">
-          <p className="text-sm font-semibold text-ink-900 dark:text-neutral-100">
-            Transfer {formatPrice(Number(result.order.total), result.order.currency)} to
-          </p>
-          <dl className="mt-3 space-y-2 text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="text-neutral-500 dark:text-neutral-400">Bank</dt>
-              <dd className="font-medium text-ink-900 dark:text-neutral-100">
-                {result.order.bankTransfer.bankName}
-              </dd>
-            </div>
-            {result.order.bankTransfer.accountName && (
-              <div className="flex justify-between gap-4">
-                <dt className="text-neutral-500 dark:text-neutral-400">Account name</dt>
-                <dd className="font-medium text-ink-900 dark:text-neutral-100">
-                  {result.order.bankTransfer.accountName}
-                </dd>
-              </div>
-            )}
-            <div className="flex justify-between gap-4">
-              <dt className="text-neutral-500 dark:text-neutral-400">Account number</dt>
-              <dd className="font-mono font-semibold tracking-wide text-ink-900 dark:text-neutral-100">
-                {result.order.bankTransfer.accountNumber}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4 border-t border-neutral-200 pt-2 dark:border-surface-800">
-              <dt className="text-neutral-500 dark:text-neutral-400">Reference</dt>
-              <dd className="font-medium text-ink-900 dark:text-neutral-100">
-                {result.order.orderNumber}
-              </dd>
-            </div>
-          </dl>
-          {result.order.bankTransfer.instructions && (
-            <p className="mt-3 text-sm text-neutral-600 dark:text-neutral-400">
-              {result.order.bankTransfer.instructions}
-            </p>
-          )}
+        <div className="mt-8 w-full space-y-4">
+          <BankDetailsCard
+            bank={result.order.bankTransfer}
+            amount={Number(result.order.total)}
+            currency={result.order.currency}
+            reference={result.order.orderNumber}
+          />
+          <ReceiptUpload orderId={orderId} initialUrl={result.order.receiptUrl} initialRejected={result.order.receiptRejectedNote} />
         </div>
       )}
 
       <div className="mt-8 flex gap-3">
-        <Link href="/account/orders">
-          <Button variant="outline">View order</Button>
+        <Link href="/support/order-tracking">
+          <Button variant="outline">Track order</Button>
         </Link>
         <Link href="/shop">
           <Button>Continue shopping</Button>

@@ -103,6 +103,11 @@ export interface OrderDoc {
   shipbubbleOrderId?: string | null;
   shipmentStatus?: string | null;
   trackingUrl?: string | null;
+  /** Bank-transfer proof of payment uploaded by the customer. */
+  receiptUrl?: string | null;
+  receiptUploadedAt?: Date | null;
+  /** Why the admin rejected the last receipt (shown to the customer). */
+  receiptRejectedNote?: string | null;
   placedAt: Date;
   updatedAt: Date;
 }
@@ -131,6 +136,9 @@ const orderSchema = new Schema<OrderDoc>(
     shipbubbleOrderId: { type: String, default: null, index: true },
     shipmentStatus: { type: String, default: null },
     trackingUrl: { type: String, default: null },
+    receiptUrl: { type: String, default: null },
+    receiptUploadedAt: { type: Date, default: null },
+    receiptRejectedNote: { type: String, default: null },
     placedAt: { type: Date, default: Date.now },
   },
   // Prisma named the creation timestamp `placedAt` rather than `createdAt`,

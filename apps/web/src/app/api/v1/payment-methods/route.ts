@@ -12,12 +12,17 @@ import { paymentSettingsService } from "@/server/services/payment/settings.servi
  */
 export const GET = withRoute(async () => {
   const methods = await paymentSettingsService.listAvailable();
+  const bank = methods.some((m) => m.provider === "BANK_TRANSFER")
+    ? await paymentSettingsService.getBankTransferDetails()
+    : null;
   return {
     methods: methods.map(({ provider, label, detail, primary }) => ({
       provider,
       label,
       detail,
       primary,
+      // Shown as soon as the customer picks bank transfer, before the order exists.
+      ...(provider === "BANK_TRANSFER" && bank ? { bankDetails: bank } : {}),
     })),
   };
 });

@@ -120,6 +120,9 @@ export default function AdminOrdersPage() {
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant={statusBadgeVariant[order.status]}>{order.status}</Badge>
+                    {order.status === "PENDING" && order.receiptUploaded && (
+                      <Badge variant="warning" className="ml-2">Receipt uploaded</Badge>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-neutral-500">
                     {new Date(order.placedAt).toLocaleDateString("en-NG")}

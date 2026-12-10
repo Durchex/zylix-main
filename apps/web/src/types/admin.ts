@@ -83,6 +83,7 @@ export interface AdminOrderSummary {
   total: string;
   currency: string;
   placedAt: string;
+  receiptUploaded?: boolean;
   user: { id: string; firstName: string; lastName: string; email: string } | null;
 }
 
@@ -113,6 +114,10 @@ export interface AdminOrderDetail extends AdminOrderSummary {
   shipbubbleOrderId: string | null;
   shipmentStatus: string | null;
   trackingUrl: string | null;
+  receiptUrl: string | null;
+  receiptUploadedAt: string | null;
+  receiptRejectedNote: string | null;
+  payments: Array<{ id: string; provider: string; status: string; amount: string }>;
   items: AdminOrderItem[];
   statusHistory: Array<{ id: string; status: OrderStatus; note: string | null; createdAt: string }>;
   shippingAddress: { fullName: string; line1: string; city: string; state: string } | null;

@@ -26,6 +26,37 @@ interface OrderStatusResult {
   carrier: string | null;
   shippedAt: string | null;
   estimatedDelivery: string | null;
+  history: Array<{ status: string; note: string | null; createdAt: string }>;
+}
+
+const STAGES = ["PENDING", "PAID", "PROCESSING", "SHIPPED", "DELIVERED"] as const;
+const STAGE_LABEL: Record<string, string> = {
+  PENDING: "Order placed — awaiting payment",
+  PAID: "Payment confirmed",
+  PROCESSING: "Being prepared",
+  SHIPPED: "On its way",
+  DELIVERED: "Delivered",
+  CANCELLED: "Cancelled",
+  REFUNDED: "Refunded",
+};
+
+function OrderStages({ status }: { status: string }) {
+  if (status === "CANCELLED" || status === "REFUNDED") {
+    return <p className="mt-4 rounded-xl bg-neutral-50 p-3 text-sm font-medium text-ink-900">{STAGE_LABEL[status]}</p>;
+  }
+  const at = STAGES.indexOf(status as (typeof STAGES)[number]);
+  return (
+    <div className="mt-5 grid grid-cols-5 gap-1 text-center">
+      {STAGES.map((st, i) => (
+        <div key={st}>
+          <div className={`mx-auto h-2 w-full rounded-full ${i <= at ? "bg-brand-600" : "bg-neutral-200"}`} />
+          <p className={`mt-1 text-[10px] leading-tight sm:text-xs ${i <= at ? "font-semibold text-ink-900" : "text-neutral-400"}`}>
+            {["Placed", "Paid", "Preparing", "Shipped", "Delivered"][i]}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default function OrderTrackingPage() {
@@ -100,6 +131,18 @@ export default function OrderTrackingPage() {
             <p className="mt-1 text-sm text-neutral-500">
               Shipped {new Date(result.shippedAt).toLocaleDateString("en-NG")}
             </p>
+          )}
+          <OrderStages status={result.status} />
+          {result.history?.length > 0 && (
+            <ol className="mt-5 space-y-3 border-t border-neutral-200 pt-4">
+              {[...result.history].reverse().map((h, i) => (
+                <li key={i} className="text-sm">
+                  <p className="font-medium text-ink-900">{STAGE_LABEL[h.status] ?? h.status}</p>
+                  {h.note && <p className="text-neutral-600">{h.note}</p>}
+                  <p className="text-xs text-neutral-500">{new Date(h.createdAt).toLocaleString("en-NG")}</p>
+                </li>
+              ))}
+            </ol>
           )}
           {result.estimatedDelivery && (
             <p className="mt-1 text-sm text-neutral-500">
