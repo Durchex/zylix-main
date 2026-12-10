@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
@@ -50,8 +50,12 @@ export default function CheckoutPaymentPage() {
   const [selectedCourier, setSelectedCourier] = useState<Courier | null>(null);
   const [ratesError, setRatesError] = useState<string | null>(null);
 
+  // Set the moment an order is placed: clearing the cart then must not bounce
+  // the customer to /cart before they reach the confirmation (bank details, receipt upload).
+  const orderPlaced = useRef(false);
+
   useEffect(() => {
-    if (items.length === 0) router.replace("/cart");
+    if (items.length === 0 && !orderPlaced.current) router.replace("/cart");
   }, [items, router]);
 
   const loadRates = useCallback(async () => {
@@ -157,6 +161,7 @@ export default function CheckoutPaymentPage() {
           },
         },
       );
+      orderPlaced.current = true;
       clearCart();
 
       if (order.checkoutUrl) {
