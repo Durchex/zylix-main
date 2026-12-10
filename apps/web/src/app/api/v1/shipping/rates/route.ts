@@ -3,9 +3,9 @@ import { withRoute, readJson } from "@/server/http/route";
 import { attachUserIfPresent } from "@/server/http/auth";
 import { enforceRateLimit, publicFormRateLimit } from "@/server/http/rateLimit";
 import { ApiError } from "@/server/http/errors";
-import { computeItemsSubtotal, logisticsService } from "@/server/services/logistics";
+import { computeItemsSubtotal } from "@/server/services/logistics";
 import { shippingService } from "@/server/services/shipping.service";
-import { Address, User, type AddressDoc } from "@/server/models";
+import { Address, type AddressDoc } from "@/server/models";
 import { shippingRatesSchema } from "@/server/validation/order.schema";
 
 /**
@@ -41,45 +41,22 @@ export const POST = withRoute(async (req) => {
     address = { ...input.shippingAddress, _id: new Types.ObjectId() } as unknown as AddressDoc;
   }
 
-  const customerEmail =
-    address.email ??
-    input.shippingAddress?.email ??
-    (user ? ((await User.findById(user.id).select("email").lean())?.email ?? "") : "");
-
-  if (!customerEmail) {
-    throw new ApiError(422, "An email address is required to quote delivery");
-  }
-
-  const quote = await logisticsService.quoteCouriers({
-    items: input.items,
-    address,
-    customerEmail,
-    userId: user?.id ?? null,
-  });
-
-  if (quote) {
-    return { couriers: quote.couriers, requestToken: quote.requestToken, source: "shipbubble" };
-  }
-
-  // Fallback: one synthetic "standard delivery" option built from the flat
-  // rate, so the checkout UI has a single shape to render either way.
-  // Quoted against the real subtotal — order creation prices this same fee
-  // against the real subtotal, and the two must agree or the total shifts
-  // between this step and the charge.
+  // Delivery options come only from the admin's shipping zones.
   const subtotal = await computeItemsSubtotal(input.items);
-  const flat = await shippingService.getQuote(address.state, subtotal);
+  const zone = await shippingService.getQuote(address.state, subtotal, address.city);
+  if (!zone) return { couriers: [], requestToken: null, source: "zones" };
   return {
     couriers: [
       {
-        courierId: "standard",
-        courierName: flat.zoneName,
-        serviceCode: "standard",
-        total: flat.fee,
+        courierId: zone.zoneId,
+        courierName: zone.zoneName,
+        serviceCode: "zone",
+        total: zone.fee,
         currency: "NGN",
-        deliveryEta: `${flat.estimatedDaysMin}–${flat.estimatedDaysMax} business days`,
+        deliveryEta: `${zone.estimatedDaysMin}–${zone.estimatedDaysMax} business days`,
       },
     ],
     requestToken: null,
-    source: "flat-rate",
+    source: "zones",
   };
 });

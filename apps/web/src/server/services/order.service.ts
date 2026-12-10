@@ -7,7 +7,6 @@ import { getPaymentProvider } from "@/server/services/payment";
 import { paymentSettingsService } from "@/server/services/payment/settings.service";
 import { resolvePublicBaseUrl } from "@/server/lib/base-url";
 import { shippingService } from "@/server/services/shipping.service";
-import { logisticsService, type CourierOption } from "@/server/services/logistics";
 import { paginate } from "@/server/lib/pagination";
 import {
   Address,
@@ -141,19 +140,14 @@ export const orderService = {
 
     const destinationState = savedAddress?.state ?? input.shippingAddress!.state;
 
-    // A chosen courier prices the delivery; its fee comes from the stored
-    // quote, never from the request body. With no courier chosen (Shipbubble
-    // unconfigured, or no couriers serve the route) this falls back to the
-    // flat-rate ShippingZone quote.
-    let shippingFee: number;
-    let courier: CourierOption | null = null;
-    if (input.shipping) {
-      courier = await logisticsService.resolveSelectedCourier(input.shipping);
-      shippingFee = courier.total;
-    } else {
-      const quote = await shippingService.getQuote(destinationState, subtotalValue);
-      shippingFee = quote.fee;
+    // Delivery is priced only by the admin's shipping zones (never a courier quote
+    // or a client-supplied fee). No zone for the destination means we can't deliver.
+    const destinationCity = savedAddress?.city ?? input.shippingAddress?.city ?? "";
+    const quote = await shippingService.getQuote(destinationState, subtotalValue, destinationCity);
+    if (!quote) {
+      throw new ApiError(422, `We don't deliver to ${destinationCity || destinationState} yet. Please contact support.`);
     }
+    const shippingFee = quote.fee;
 
     const total = subtotalValue + shippingFee;
 
@@ -222,11 +216,11 @@ export const orderService = {
               shippingAddressId: addressId,
               billingAddressId: addressId,
               // Recorded now, booked later — see the admin booking route.
-              courierId: courier?.courierId ?? null,
-              courierName: courier?.courierName ?? null,
-              serviceCode: courier?.serviceCode ?? null,
-              shipbubbleRequestToken: input.shipping?.requestToken ?? null,
-              carrier: courier?.courierName ?? null,
+              courierId: null,
+              courierName: quote.zoneName,
+              serviceCode: null,
+              shipbubbleRequestToken: null,
+              carrier: quote.zoneName,
             },
           ],
           { session },

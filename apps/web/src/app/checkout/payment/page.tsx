@@ -209,7 +209,7 @@ export default function CheckoutPaymentPage() {
               </Alert>
             ) : couriers.length === 0 ? (
               <Alert variant="warning">
-                No couriers currently serve that address. Try a different address, or contact support.
+                We don't have a delivery zone for that address yet. Try a different address, or contact support.
               </Alert>
             ) : (
               <div className="space-y-3">
