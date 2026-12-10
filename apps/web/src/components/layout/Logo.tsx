@@ -1,29 +1,20 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The "Z" tile — a blue rounded square with a stylised Z cut through it.
- * Kept as a standalone export so compact surfaces (favicon route, mobile
- * headers) can use the mark without the wordmark.
+ * The Zylix mark — the glowing cart with the Z bag (public/logo-mark.png).
+ * Kept as a standalone export so compact surfaces can use it without the wordmark.
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white",
-        className,
-      )}
+    // eslint-disable-next-line @next/next/no-img-element -- tiny static brand asset, no optimisation needed
+    <img
+      src="/logo-mark.png"
+      alt=""
+      width={80}
+      height={80}
       aria-hidden="true"
-    >
-      <svg viewBox="0 0 24 24" fill="none" className="h-[60%] w-[60%]">
-        <path
-          d="M7 6h10L8 18h10"
-          stroke="currentColor"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </span>
+      className={cn("shrink-0 rounded-xl bg-black object-cover", className)}
+    />
   );
 }
 

@@ -11,6 +11,20 @@ import { adminOffersApi, type AdminOffer } from "@/lib/api/admin";
 import { ApiRequestError } from "@/lib/api-client";
 import { formatPrice } from "@/lib/utils";
 
+/** Live only when switched on AND inside its start/end window — the home page applies the same rule. */
+function offerState(o: { isActive: boolean; startsAt?: string | null; endsAt?: string | null }): {
+  label: string;
+  variant: "success" | "neutral" | "warning" | "error";
+} {
+  const now = Date.now();
+  if (!o.isActive) return { label: "Hidden", variant: "neutral" };
+  if (o.startsAt && new Date(o.startsAt).getTime() > now) {
+    return { label: `Scheduled — not on the home page until ${new Date(o.startsAt).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}`, variant: "warning" };
+  }
+  if (o.endsAt && new Date(o.endsAt).getTime() < now) return { label: "Ended", variant: "error" };
+  return { label: "Live", variant: "success" };
+}
+
 export default function AdminOffersPage() {
   const [offers, setOffers] = useState<AdminOffer[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -88,9 +102,19 @@ export default function AdminOffersPage() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="truncate font-semibold text-ink-900 dark:text-neutral-50">{offer.product.name}</p>
-                <Badge variant={offer.isActive ? "success" : "neutral"}>{offer.isActive ? "Live" : "Hidden"}</Badge>
+                {(() => {
+                  const st = offerState(offer);
+                  return <Badge variant={st.variant}>{st.label}</Badge>;
+                })()}
               </div>
               <p className="text-sm text-neutral-500">{formatPrice(Number(offer.product.basePrice), offer.product.currency)}</p>
+              {(offer.startsAt || offer.endsAt) && (
+                <p className="text-xs text-neutral-500">
+                  {offer.startsAt ? `From ${new Date(offer.startsAt).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}` : ""}
+                  {offer.startsAt && offer.endsAt ? " · " : ""}
+                  {offer.endsAt ? `Until ${new Date(offer.endsAt).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}` : ""}
+                </p>
+              )}
               <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
                 {offer.gifts.length > 0 ? `Free: ${offer.gifts.map((g) => g.name).join(", ")}` : "No free gifts attached"}
               </p>
