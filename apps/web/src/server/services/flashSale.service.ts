@@ -24,7 +24,7 @@ export const flashSaleInputSchema = z
     items: z
       .array(z.object({ productId: objectId, salePrice: z.number().positive().max(1e10) }))
       .min(1, "Add at least one product")
-      .max(48),
+      .max(200),
   })
   .refine((v) => new Date(v.endsAt) > new Date(v.startsAt), { message: "The end time must be after the start time" })
   .refine((v) => new Set(v.items.map((i) => i.productId)).size === v.items.length, {

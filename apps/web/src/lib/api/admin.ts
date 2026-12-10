@@ -207,6 +207,9 @@ export const adminOffersApi = {
   list() {
     return apiRequest<{ items: AdminOffer[] }>("/admin/offers");
   },
+  createBulk(input: Record<string, unknown>) {
+    return apiRequest<{ created: number; skipped: number }>("/admin/offers/bulk", { method: "POST", body: input });
+  },
   getById(id: string) {
     return apiRequest<{ offer: AdminOffer }>(`/admin/offers/${id}`);
   },

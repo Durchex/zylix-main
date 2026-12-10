@@ -109,7 +109,7 @@ export const offerService = {
       ],
     })
       .sort({ sortOrder: 1, createdAt: -1 })
-      .limit(8)
+      .limit(10)
       .lean<SpecialOfferDoc[]>();
     return { offers: await resolveOffers(offers, { publicOnly: true }) };
   },

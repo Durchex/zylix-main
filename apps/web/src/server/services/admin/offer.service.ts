@@ -3,7 +3,7 @@ import { Types } from "mongoose";
 import { ApiError } from "@/server/http/errors";
 import { SpecialOffer, Product, type SpecialOfferDoc } from "@/server/models";
 import { resolveOffers } from "@/server/services/offer.service";
-import type { OfferInput } from "@/server/validation/admin/offer.schema";
+import type { BulkOfferInput, OfferInput } from "@/server/validation/admin/offer.schema";
 
 function clean(input: Partial<OfferInput>) {
   const out: Record<string, unknown> = { ...input };
@@ -42,6 +42,23 @@ export const adminOfferService = {
     if (!(await Product.exists({ _id: input.productId }))) throw new ApiError(400, "Product not found");
     const doc = await SpecialOffer.create(clean(input));
     return { offer: await one(String(doc._id)) };
+  },
+
+  /** One offer per product, all with the same gifts and schedule. Products that already have an offer are skipped. */
+  async createBulk(input: BulkOfferInput) {
+    const ids = [...new Set(input.productIds)];
+    const [existing, found] = await Promise.all([
+      SpecialOffer.find({ productId: { $in: ids } }).select("productId").lean(),
+      Product.find({ _id: { $in: ids } }).select("_id").lean(),
+    ]);
+    const hasOffer = new Set(existing.map((o) => String(o.productId)));
+    const exists = new Set(found.map((p) => String(p._id)));
+    const todo = ids.filter((id) => exists.has(id) && !hasOffer.has(id));
+    const base = clean({ gifts: input.gifts, isActive: input.isActive, startsAt: input.startsAt, endsAt: input.endsAt });
+    if (todo.length > 0) {
+      await SpecialOffer.insertMany(todo.map((productId, i) => ({ ...base, productId, sortOrder: input.sortOrder + i })));
+    }
+    return { created: todo.length, skipped: ids.length - todo.length };
   },
 
   async update(id: string, input: Partial<OfferInput>) {

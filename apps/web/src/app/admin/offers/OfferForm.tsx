@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { Card, CardBody } from "@/components/ui/Card";
+import { MultiProductPicker } from "@/components/admin/MultiProductPicker";
 import { ImageUploadField } from "@/components/admin/ImageUploadField";
 import { adminOffersApi, adminProductsApi } from "@/lib/api/admin";
 import { ApiRequestError } from "@/lib/api-client";
@@ -115,9 +116,10 @@ export function ProductPicker({
 let giftKey = 0;
 const newGift = (): GiftDraft => ({ key: ++giftKey, mode: "existing", product: null, name: "", imageUrl: "", description: "" });
 
-export function OfferForm({ offerId }: { offerId?: string }) {
+export function OfferForm({ offerId, bulk = false }: { offerId?: string; bulk?: boolean }) {
   const router = useRouter();
   const [product, setProduct] = useState<PickedProduct | null>(null);
+  const [products, setProducts] = useState<PickedProduct[]>([]);
   const [gifts, setGifts] = useState<GiftDraft[]>([]);
   const [headline, setHeadline] = useState("");
   const [blurb, setBlurb] = useState("");
@@ -161,7 +163,7 @@ export function OfferForm({ offerId }: { offerId?: string }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!product) return setError("Choose the product that is on special offer.");
+    if (bulk ? products.length === 0 : !product) return setError("Choose the product(s) that are on special offer.");
     const giftPayload = [];
     for (const g of gifts) {
       if (g.mode === "existing") {
@@ -172,8 +174,26 @@ export function OfferForm({ offerId }: { offerId?: string }) {
         giftPayload.push({ name: g.name.trim(), imageUrl: g.imageUrl || null, description: g.description || null });
       }
     }
+    if (bulk) {
+      setSaving(true);
+      try {
+        const res = await adminOffersApi.createBulk({
+          productIds: products.map((p) => p.id),
+          gifts: giftPayload,
+          sortOrder: Number(sortOrder) || 0,
+          isActive,
+          startsAt: startsAt ? new Date(startsAt).toISOString() : null,
+          endsAt: endsAt ? new Date(endsAt).toISOString() : null,
+        });
+        router.push(`/admin/offers?created=${res.created}&skipped=${res.skipped}`);
+      } catch (err) {
+        setError(err instanceof ApiRequestError ? err.message : "Something went wrong.");
+        setSaving(false);
+      }
+      return;
+    }
     const body = {
-      productId: product.id,
+      productId: product!.id,
       gifts: giftPayload,
       headline: headline.trim() || null,
       blurb: blurb.trim() || null,
@@ -200,8 +220,12 @@ export function OfferForm({ offerId }: { offerId?: string }) {
 
       <Card>
         <CardBody className="space-y-4">
-          <h2 className="font-semibold text-ink-900 dark:text-neutral-50">1. Product on special offer</h2>
-          <ProductPicker label="Product" value={product} onChange={setProduct} />
+          <h2 className="font-semibold text-ink-900 dark:text-neutral-50">{bulk ? "1. Products on special offer" : "1. Product on special offer"}</h2>
+          {bulk ? (
+            <MultiProductPicker selected={products} onChange={setProducts} />
+          ) : (
+            <ProductPicker label="Product" value={product} onChange={setProduct} />
+          )}
           <p className="text-xs text-neutral-500">
             To show a discount, lower the product&apos;s price and set its &quot;compare-at&quot; (old) price in
             Catalog → Products — the slide shows both automatically.
@@ -212,7 +236,7 @@ export function OfferForm({ offerId }: { offerId?: string }) {
       <Card>
         <CardBody className="space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-semibold text-ink-900 dark:text-neutral-50">2. Free gifts that come with it</h2>
+            <h2 className="font-semibold text-ink-900 dark:text-neutral-50">2. Free gifts that come with {bulk ? "each one" : "it"}</h2>
             <Button type="button" variant="outline" size="sm" disabled={gifts.length >= 4} onClick={() => setGifts((g) => [...g, newGift()])}>
               + Add gift
             </Button>
@@ -261,8 +285,9 @@ export function OfferForm({ offerId }: { offerId?: string }) {
       <Card>
         <CardBody className="space-y-4">
           <h2 className="font-semibold text-ink-900 dark:text-neutral-50">3. Wording &amp; schedule (all optional)</h2>
-          <Input label="Headline" placeholder="Defaults to the product name" value={headline} maxLength={120} onChange={(e) => setHeadline(e.target.value)} />
-          <Textarea label="Short write-up" rows={3} placeholder="Defaults to the start of the product description" value={blurb} maxLength={400} onChange={(e) => setBlurb(e.target.value)} />
+          {!bulk && <Input label="Headline" placeholder="Defaults to the product name" value={headline} maxLength={120} onChange={(e) => setHeadline(e.target.value)} />}
+          {!bulk && <Textarea label="Short write-up" rows={3} placeholder="Defaults to the start of the product description" value={blurb} maxLength={400} onChange={(e) => setBlurb(e.target.value)} />}
+          {bulk && <p className="text-xs text-neutral-500">Each slide uses its product&apos;s own name and description. You can edit any one afterwards.</p>}
           <div className="grid gap-4 sm:grid-cols-3">
             <Input label="Position (0 = first)" type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
             <Input label="Starts" type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
@@ -276,7 +301,7 @@ export function OfferForm({ offerId }: { offerId?: string }) {
       </Card>
 
       <Button type="submit" isLoading={saving}>
-        {offerId ? "Save offer" : "Create offer"}
+        {offerId ? "Save offer" : bulk ? `Create ${products.length || ""} offers`.replace("  "," ") : "Create offer"}
       </Button>
     </form>
   );

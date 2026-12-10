@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { Card, CardBody } from "@/components/ui/Card";
-import { ProductPicker, type PickedProduct } from "@/app/admin/offers/OfferForm";
+import { MultiProductPicker } from "@/components/admin/MultiProductPicker";
+import type { PickedProduct } from "@/app/admin/offers/OfferForm";
 import { adminFlashSalesApi } from "@/lib/api/admin";
 import { ApiRequestError } from "@/lib/api-client";
 import { formatPrice } from "@/lib/utils";
@@ -55,10 +56,34 @@ export function FlashSaleForm({ saleId }: { saleId?: string }) {
       .catch((err) => setError(err instanceof ApiRequestError ? err.message : "Could not load the sale."));
   }, [saleId]);
 
-  function addProduct(p: PickedProduct | null) {
-    if (!p || rows.some((r) => r.product.id === p.id)) return;
-    const original = p.basePrice ?? 0;
-    setRows((all) => [...all, { product: p, originalPrice: original, salePrice: original ? String(Math.round(original * 0.85)) : "" }]);
+  const [percent, setPercent] = useState("15");
+
+  /** Sale price for a given percent off, rounded to a tidy figure. */
+  function priceFor(original: number, pct: number) {
+    const raw = original * (1 - pct / 100);
+    return String(original >= 1000 ? Math.round(raw / 100) * 100 : Math.round(raw));
+  }
+
+  /** Keeps rows already set, adds rows for newly ticked products, drops unticked ones. */
+  function setSelection(next: PickedProduct[]) {
+    setRows((all) => {
+      const byId = new Map(all.map((r) => [r.product.id, r]));
+      return next.map(
+        (p) =>
+          byId.get(p.id) ?? {
+            product: p,
+            originalPrice: p.basePrice ?? 0,
+            salePrice: p.basePrice ? priceFor(p.basePrice, Number(percent) || 15) : "",
+          },
+      );
+    });
+  }
+
+  function applyPercentToAll() {
+    const pct = Number(percent);
+    if (!(pct > 0 && pct < 100)) return setError("Enter a percentage between 1 and 99.");
+    setError(null);
+    setRows((all) => all.map((r) => (r.originalPrice > 0 ? { ...r, salePrice: priceFor(r.originalPrice, pct) } : r)));
   }
 
   async function submit(e: React.FormEvent) {
@@ -105,8 +130,20 @@ export function FlashSaleForm({ saleId }: { saleId?: string }) {
       <Card>
         <CardBody className="space-y-4">
           <h2 className="font-semibold text-ink-900 dark:text-neutral-50">2. Products and sale prices</h2>
-          <ProductPicker label="Add a product" value={null} onChange={addProduct} />
-          {rows.length === 0 && <p className="text-sm text-neutral-500">No products yet.</p>}
+          <MultiProductPicker selected={rows.map((r) => r.product)} onChange={setSelection} max={200} />
+          {rows.length > 0 && (
+            <div className="flex flex-wrap items-end gap-2 rounded-xl bg-neutral-50 p-3 dark:bg-surface-800">
+              <div className="w-28">
+                <Input label="% off" type="number" min={1} max={99} value={percent} onChange={(e) => setPercent(e.target.value)} />
+              </div>
+              <Button type="button" variant="outline" onClick={applyPercentToAll}>
+                Apply to all {rows.length}
+              </Button>
+              <p className="basis-full text-xs text-neutral-500 sm:basis-auto">
+                Sets every sale price to this much below the normal price. You can still change any single price below.
+              </p>
+            </div>
+          )}
           {rows.map((r) => {
             const sale = Number(r.salePrice);
             const off = r.originalPrice > 0 && sale > 0 ? Math.round((1 - sale / r.originalPrice) * 100) : null;

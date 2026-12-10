@@ -14,6 +14,7 @@ import { formatPrice } from "@/lib/utils";
 export default function AdminOffersPage() {
   const [offers, setOffers] = useState<AdminOffer[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(() => {
     adminOffersApi
@@ -22,6 +23,13 @@ export default function AdminOffersPage() {
       .catch((err) => setError(err instanceof ApiRequestError ? err.message : "Something went wrong."));
   }, []);
   useEffect(load, [load]);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.has("created")) {
+      const skipped = Number(q.get("skipped") ?? 0);
+      setNotice(`Created ${q.get("created")} offer(s)${skipped ? `; skipped ${skipped} that already had one` : ""}.`);
+    }
+  }, []);
 
   async function toggle(offer: AdminOffer) {
     try {
@@ -52,11 +60,17 @@ export default function AdminOffersPage() {
             the slide builds itself from the product&apos;s photo, name, price and description.
           </p>
         </div>
-        <Link href="/admin/offers/new">
-          <Button>New offer</Button>
-        </Link>
+        <div className="flex gap-2">
+          <Link href="/admin/offers/bulk">
+            <Button variant="outline">Bulk add</Button>
+          </Link>
+          <Link href="/admin/offers/new">
+            <Button>New offer</Button>
+          </Link>
+        </div>
       </div>
 
+      {notice && <Alert variant="success" className="mt-4">{notice}</Alert>}
       {error && <Alert variant="error" className="mt-4">{error}</Alert>}
 
       <div className="mt-6 space-y-3">
