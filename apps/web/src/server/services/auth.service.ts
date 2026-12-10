@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyWelcome } from "@/server/services/email/notify";
 import crypto from "crypto";
 import { Types } from "mongoose";
 import { authenticator } from "otplib";
@@ -115,6 +116,7 @@ export const authService = {
     }
 
     await emailService.sendVerificationEmail(user.email, token);
+    notifyWelcome(user.email, user.firstName);
 
     return sanitizeUser({ ...user.toObject(), _id: user._id } as UserDoc);
   },

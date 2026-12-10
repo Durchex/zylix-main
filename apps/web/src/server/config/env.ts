@@ -30,6 +30,10 @@ const envSchema = z.object({
 
   SETUP_SECRET: z.string().optional(),
 
+  // Email (Resend). Optional fallbacks — the admin panel (Email → Settings) is the primary place to set these.
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().optional(),
+
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),

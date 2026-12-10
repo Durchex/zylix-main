@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyOrderStatus } from "@/server/services/email/notify";
 import { getPaymentProvider } from "@/server/services/payment";
 import { Payment, Order, OrderStatusHistory } from "@/server/models";
 import type { PaymentProvider } from "@/server/models/enums";
@@ -40,6 +41,7 @@ export const paymentWebhookService = {
       note: `Payment confirmed via ${provider}`,
     });
 
+    notifyOrderStatus(payment.orderId, "PAID");
     console.info("[webhook] payment confirmed", { provider, providerRef, orderId: String(payment.orderId) });
   },
 

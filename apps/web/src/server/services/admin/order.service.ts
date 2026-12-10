@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyOrderStatus, notifyReceiptRejected } from "@/server/services/email/notify";
 import { Types, type FilterQuery } from "mongoose";
 import { ApiError } from "@/server/http/errors";
 import { paginate } from "@/server/lib/pagination";
@@ -131,6 +132,7 @@ export const adminOrderService = {
       note: input.note,
       changedBy: adminUserId,
     });
+    if (existing.status !== input.status) notifyOrderStatus(id, input.status, input.note);
 
     return toDetail((await Order.findById(id).lean()) as OrderDoc);
   },
@@ -147,6 +149,7 @@ export const adminOrderService = {
       note: `Receipt rejected: ${reason}`,
       changedBy: adminUserId,
     });
+    notifyReceiptRejected(id, reason);
     return toDetail((await Order.findById(id).lean()) as OrderDoc);
   },
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyProductRequestFound } from "@/server/services/email/notify";
 import { Types, type FilterQuery } from "mongoose";
 import { ApiError } from "@/server/http/errors";
 import { paginate } from "@/server/lib/pagination";
@@ -67,6 +68,7 @@ export const productRequestService = {
   async update(id: string, input: z.infer<typeof updateProductRequestSchema>) {
     if (!Types.ObjectId.isValid(id)) throw new ApiError(404, "Request not found");
     const set: Record<string, unknown> = {};
+    const prevStatus = (await ProductRequest.findById(id).select("status").lean<{ status: string }>())?.status;
     if (input.status) set.status = input.status;
     if (input.adminNote !== undefined) set.adminNote = input.adminNote;
     if (input.linkedProductId !== undefined) {
@@ -79,6 +81,10 @@ export const productRequestService = {
     if (input.notified !== undefined) set.notifiedAt = input.notified ? new Date() : null;
     const doc = await ProductRequest.findByIdAndUpdate(id, set, { new: true }).lean<ProductRequestDoc>();
     if (!doc) throw new ApiError(404, "Request not found");
+    if (doc.status === "FOUND" && prevStatus !== "FOUND" && doc.email) {
+      const linked = doc.linkedProductId ? await Product.findById(doc.linkedProductId).select("slug name").lean<{ slug: string; name: string }>() : null;
+      notifyProductRequestFound(doc.email, doc.name ?? "there", linked?.name ?? doc.productName ?? "your product", linked?.slug ?? null);
+    }
     return { request: await toDto(doc) };
   },
 

@@ -228,3 +228,133 @@ const flashSaleSchema = new Schema<FlashSaleDoc>(
 flashSaleSchema.index({ endsAt: 1, startsAt: 1 });
 
 export const FlashSale = defineModel<FlashSaleDoc>("FlashSale", flashSaleSchema);
+
+
+/** Which automatic emails are switched on. Missing keys count as on. */
+export const EMAIL_EVENTS = [
+  "welcome",
+  "orderPlaced",
+  "receiptReceived",
+  "paymentConfirmed",
+  "orderProcessing",
+  "orderShipped",
+  "orderDelivered",
+  "orderCancelled",
+  "receiptRejected",
+  "productRequestFound",
+  "adminNewOrder",
+  "adminReceiptUploaded",
+] as const;
+export type EmailEvent = (typeof EMAIL_EVENTS)[number];
+
+/** Email (Resend) configuration, editable from the admin panel. One document. */
+export interface EmailSettingDoc {
+  _id: Types.ObjectId;
+  key: string;
+  /** AES-GCM encrypted Resend API key (see lib/crypto encryptSecret). */
+  apiKeyEnc?: string | null;
+  apiKeyHint?: string | null;
+  fromName?: string | null;
+  fromEmail?: string | null;
+  replyTo?: string | null;
+  /** Where "new order" / "receipt uploaded" alerts go. */
+  adminNotifyEmail?: string | null;
+  enabled: boolean;
+  events: Record<string, boolean>;
+  updatedAt: Date;
+}
+
+const emailSettingSchema = new Schema<EmailSettingDoc>(
+  {
+    key: { type: String, required: true, unique: true, default: "default" },
+    apiKeyEnc: { type: String, default: null },
+    apiKeyHint: { type: String, default: null },
+    fromName: { type: String, default: null },
+    fromEmail: { type: String, default: null },
+    replyTo: { type: String, default: null },
+    adminNotifyEmail: { type: String, default: null },
+    enabled: { type: Boolean, default: true },
+    events: { type: Schema.Types.Mixed, default: {} },
+  },
+  { ...baseSchemaOptions, timestamps: { createdAt: false, updatedAt: true }, minimize: false },
+);
+
+export const EmailSetting = defineModel<EmailSettingDoc>("EmailSetting", emailSettingSchema);
+
+/** Every email the store tries to send, for the admin's delivery log. */
+export interface EmailLogDoc {
+  _id: Types.ObjectId;
+  to: string;
+  subject: string;
+  type: string;
+  status: "SENT" | "FAILED" | "SKIPPED";
+  providerId?: string | null;
+  error?: string | null;
+  campaignId?: Types.ObjectId | null;
+  createdAt: Date;
+}
+
+const emailLogSchema = new Schema<EmailLogDoc>(
+  {
+    to: { type: String, required: true, index: true },
+    subject: { type: String, required: true },
+    type: { type: String, required: true, index: true },
+    status: { type: String, enum: ["SENT", "FAILED", "SKIPPED"], required: true, index: true },
+    providerId: { type: String, default: null },
+    error: { type: String, default: null },
+    campaignId: ref("EmailCampaign", { default: null, index: true }),
+  },
+  { ...baseSchemaOptions, timestamps: { createdAt: true, updatedAt: false } },
+);
+emailLogSchema.index({ createdAt: -1 });
+emailLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 120 });
+
+export const EmailLog = defineModel<EmailLogDoc>("EmailLog", emailLogSchema);
+
+export const CAMPAIGN_AUDIENCES = ["ALL_CUSTOMERS", "NEWSLETTER", "BUYERS", "EVERYONE"] as const;
+export type CampaignAudience = (typeof CAMPAIGN_AUDIENCES)[number];
+
+/** A marketing email / broadcast composed in the admin panel. */
+export interface EmailCampaignDoc {
+  _id: Types.ObjectId;
+  subject: string;
+  preheader?: string | null;
+  /** Plain text with blank-line paragraphs; {{firstName}} is replaced per recipient. */
+  body: string;
+  imageUrl?: string | null;
+  ctaLabel?: string | null;
+  ctaUrl?: string | null;
+  audience: CampaignAudience;
+  status: "DRAFT" | "SENDING" | "SENT";
+  /** Frozen when sending starts, so progress survives across serverless calls. */
+  recipients: string[];
+  cursor: number;
+  sentCount: number;
+  failedCount: number;
+  startedAt?: Date | null;
+  finishedAt?: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const emailCampaignSchema = new Schema<EmailCampaignDoc>(
+  {
+    subject: { type: String, required: true, trim: true },
+    preheader: { type: String, default: null },
+    body: { type: String, required: true },
+    imageUrl: { type: String, default: null },
+    ctaLabel: { type: String, default: null },
+    ctaUrl: { type: String, default: null },
+    audience: { type: String, enum: CAMPAIGN_AUDIENCES, default: "ALL_CUSTOMERS" },
+    status: { type: String, enum: ["DRAFT", "SENDING", "SENT"], default: "DRAFT", index: true },
+    recipients: { type: [String], default: [] },
+    cursor: { type: Number, default: 0 },
+    sentCount: { type: Number, default: 0 },
+    failedCount: { type: Number, default: 0 },
+    startedAt: { type: Date, default: null },
+    finishedAt: { type: Date, default: null },
+  },
+  { ...baseSchemaOptions, timestamps: true },
+);
+
+export const EmailCampaign = defineModel<EmailCampaignDoc>("EmailCampaign", emailCampaignSchema);

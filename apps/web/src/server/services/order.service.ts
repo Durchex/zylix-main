@@ -1,4 +1,5 @@
 import "server-only";
+import { notifyOrderCreated, notifyReceiptUploaded } from "@/server/services/email/notify";
 import crypto from "crypto";
 import mongoose, { Types } from "mongoose";
 import { env } from "@/server/config/env";
@@ -280,6 +281,8 @@ export const orderService = {
         });
       }
 
+      notifyOrderCreated(order!._id);
+
       return {
         orderId: String(order!._id),
         orderNumber: order!.orderNumber,
@@ -380,6 +383,7 @@ export const orderService = {
       status: "PENDING",
       note: "Payment receipt uploaded — awaiting confirmation",
     });
+    notifyReceiptUploaded(order._id);
     return { receiptUrl: url };
   },
 

@@ -42,6 +42,13 @@ const NAV_SECTIONS: Array<{ title: string; links: Array<{ label: string; href: s
     ],
   },
   {
+    title: "Email",
+    links: [
+      { label: "Email Settings", href: "/admin/email" },
+      { label: "Email Campaigns", href: "/admin/email/campaigns" },
+    ],
+  },
+  {
     title: "People",
     links: [{ label: "Users", href: "/admin/users" }],
   },
