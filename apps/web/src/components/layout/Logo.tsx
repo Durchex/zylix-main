@@ -1,19 +1,19 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The Zylix mark — the glowing cart with the Z bag (public/logo-mark.png).
+ * The Zylix logo, exactly as supplied (transparent PNG, public/logo.png).
  * Kept as a standalone export so compact surfaces can use it without the wordmark.
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- tiny static brand asset, no optimisation needed
     <img
-      src="/logo-mark.png"
+      src="/logo.png"
       alt=""
-      width={80}
-      height={80}
+      width={480}
+      height={320}
       aria-hidden="true"
-      className={cn("shrink-0 rounded-xl bg-black object-cover", className)}
+      className={cn("h-12 w-auto shrink-0", className)}
     />
   );
 }
@@ -30,7 +30,7 @@ export function Logo({
 }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
-      <LogoMark className="h-9 w-9" />
+      <LogoMark />
       <span className="inline-flex flex-col leading-none">
         <span
           className={cn(

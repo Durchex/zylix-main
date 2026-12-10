@@ -54,6 +54,22 @@ export default function AdminOffersPage() {
     }
   }
 
+  const isScheduled = (o: AdminOffer) => o.isActive && !!o.startsAt && new Date(o.startsAt).getTime() > Date.now();
+  const scheduled = (offers ?? []).filter(isScheduled);
+
+  /** Clears the start date so the offer shows on the home page straight away. */
+  async function startNow(list: AdminOffer[]) {
+    if (list.length === 0) return;
+    if (list.length > 1 && !confirm(`Put ${list.length} offers on the home page right now?`)) return;
+    try {
+      await Promise.all(list.map((o) => adminOffersApi.update(o.id, { startsAt: null })));
+      setNotice(`${list.length} offer${list.length === 1 ? " is" : "s are"} now live on the home page (it can take up to 2 minutes to refresh).`);
+      load();
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : "Something went wrong.");
+    }
+  }
+
   async function remove(offer: AdminOffer) {
     if (!confirm(`Delete the offer for "${offer.product.name}"?`)) return;
     try {
@@ -84,6 +100,16 @@ export default function AdminOffersPage() {
         </div>
       </div>
 
+      {scheduled.length > 0 && (
+        <Alert variant="warning" className="mt-4">
+          <span className="block">
+            {scheduled.length} offer{scheduled.length === 1 ? " is" : "s are"} scheduled for later, so {scheduled.length === 1 ? "it isn't" : "they aren't"} in the home-page hero yet.
+          </span>
+          <button type="button" onClick={() => startNow(scheduled)} className="mt-1 font-semibold underline">
+            Start {scheduled.length === 1 ? "it" : "all of them"} now
+          </button>
+        </Alert>
+      )}
       {notice && <Alert variant="success" className="mt-4">{notice}</Alert>}
       {error && <Alert variant="error" className="mt-4">{error}</Alert>}
 
@@ -120,6 +146,9 @@ export default function AdminOffersPage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
+              {isScheduled(offer) && (
+                <Button size="sm" onClick={() => startNow([offer])}>Start now</Button>
+              )}
               <Button variant="outline" size="sm" onClick={() => toggle(offer)}>
                 {offer.isActive ? "Hide" : "Show"}
               </Button>

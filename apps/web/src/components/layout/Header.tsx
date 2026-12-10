@@ -122,7 +122,7 @@ export function Header({ initialCategories = [] }: { initialCategories?: Categor
         </button>
 
         <Link href="/" className="shrink-0" aria-label="ZylixStore home">
-          <Logo showTagline={false} className="[&>img:first-child]:h-8 [&>img:first-child]:w-8 sm:[&>img:first-child]:h-9 sm:[&>img:first-child]:w-9" />
+          <Logo showTagline={false} className="[&>img:first-child]:h-10 sm:[&>img:first-child]:h-12 [&>img:first-child]:-my-1" />
         </Link>
 
         <form onSubmit={handleSearchSubmit} className="hidden flex-1 sm:block">
