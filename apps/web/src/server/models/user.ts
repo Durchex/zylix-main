@@ -39,10 +39,10 @@ export interface UserDoc {
 const userSchema = new Schema<UserDoc>(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    // `sparse` matters here in a way it didn't under Postgres: Mongo's unique
-    // index counts every missing value as a single null, so without it the
-    // second user who never supplies a phone number collides with the first.
-    phone: { type: String, unique: true, sparse: true, default: null },
+    // Only real phone numbers are unique (see the partial index below). A plain
+    // sparse index still indexes an explicit `null`, so a second user without a
+    // phone number used to fail with "That phone is already taken".
+    phone: { type: String },
     passwordHash: { type: String, required: true },
     firstName: { type: String, required: true },
     lastName: { type: String, required: true },
@@ -65,7 +65,31 @@ const userSchema = new Schema<UserDoc>(
   { ...baseSchemaOptions, timestamps: true },
 );
 
+userSchema.index(
+  { phone: 1 },
+  { unique: true, name: "phone_unique_string", partialFilterExpression: { phone: { $type: "string" } } },
+);
+
 export const User = defineModel<UserDoc>("User", userSchema);
+
+let phoneIndexFixed: Promise<void> | null = null;
+
+/** Drops the old sparse `phone_1` index (it treated `null` as a value) so signups without a phone work. Runs once per instance. */
+export function ensureUserIndexes(): Promise<void> {
+  phoneIndexFixed ??= (async () => {
+    try {
+      await User.collection.dropIndex("phone_1");
+    } catch {
+      // already gone, or never existed
+    }
+    try {
+      await User.createIndexes();
+    } catch (err) {
+      console.error("[user] could not create indexes", err);
+    }
+  })();
+  return phoneIndexFixed;
+}
 
 export interface RefreshTokenDoc {
   _id: Types.ObjectId;
