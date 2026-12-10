@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { useCartStore } from "@/store/cart.store";
 import { useWishlistStore } from "@/store/wishlist.store";
 import { useAuthStore } from "@/store/auth.store";
+import { LogoutButton } from "@/components/auth/LogoutButton";
 import { useCartDrawer } from "@/components/cart/CartDrawerProvider";
 import { memoApiRequest } from "@/lib/memo-request";
 import { cn } from "@/lib/utils";
@@ -178,6 +179,14 @@ export function Header({ initialCategories = [] }: { initialCategories?: Categor
               <path d="M3.5 17a6.5 6.5 0 0113 0" strokeLinecap="round" />
             </svg>
           </Link>
+
+          {user && (
+            <LogoutButton
+              className="hidden h-9 items-center justify-center rounded-full px-3 text-xs font-semibold text-neutral-600 transition-colors hover:bg-neutral-100 sm:flex sm:h-10 dark:text-neutral-300 dark:hover:bg-surface-800"
+            >
+              Log out
+            </LogoutButton>
+          )}
 
           <Link
             href="/wishlist"
@@ -382,6 +391,13 @@ export function Header({ initialCategories = [] }: { initialCategories?: Categor
                 {user ? (user.role === "ADMIN" ? "Admin Dashboard" : "My Account") : "Log in"}
               </Link>
             </li>
+            {user && (
+              <li>
+                <LogoutButton onDone={closeMenus} className="block w-full rounded-lg px-3 py-2 text-left font-semibold text-error hover:bg-neutral-100 dark:hover:bg-surface-800">
+                  Log out
+                </LogoutButton>
+              </li>
+            )}
           </ul>
         </nav>
       )}

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Logo } from "@/components/layout/Logo";
 import { Avatar } from "@/components/ui/Avatar";
 import { useAuthStore } from "@/store/auth.store";
+import { LogoutButton } from "@/components/auth/LogoutButton";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -58,6 +59,9 @@ export function AccountSidebar() {
               </Link>
             );
           })}
+          <LogoutButton className="mt-3 block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold text-error hover:bg-error-subtle disabled:opacity-60">
+            Log out
+          </LogoutButton>
         </nav>
       </aside>
 
@@ -77,6 +81,9 @@ export function AccountSidebar() {
             </Link>
           );
         })}
+        <LogoutButton className="shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold text-error hover:bg-error-subtle disabled:opacity-60">
+          Log out
+        </LogoutButton>
       </nav>
     </>
   );

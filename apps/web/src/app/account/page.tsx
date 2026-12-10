@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "@/components/ui/AppLink";
-import { useRouter } from "next/navigation";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -28,14 +27,17 @@ const QUICK_LINKS = [
 ];
 
 export default function AccountPage() {
-  const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const clearSession = useAuthStore((s) => s.clearSession);
 
   async function handleLogout() {
-    await apiRequest("/auth/logout", { method: "POST" });
+    try {
+      await apiRequest("/auth/logout", { method: "POST", skipAuthRetry: true });
+    } catch {
+      // still sign out locally
+    }
     clearSession();
-    router.replace("/auth/login");
+    window.location.assign("/auth/login");
   }
 
   if (!user) return null;

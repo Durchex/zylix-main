@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "@/components/ui/AppLink";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/layout/Logo";
+import { LogoutButton } from "@/components/auth/LogoutButton";
 import { cn } from "@/lib/utils";
 
 const NAV_SECTIONS: Array<{ title: string; links: Array<{ label: string; href: string }> }> = [
@@ -97,6 +98,14 @@ function NavLinks({ pathname, onNavigate }: { pathname: string; onNavigate?: () 
           </ul>
         </div>
       ))}
+      <div className="space-y-1 border-t border-neutral-200 pt-3 dark:border-surface-800">
+        <Link href="/" onClick={onNavigate} className="block rounded-lg px-2 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 dark:text-neutral-300 dark:hover:bg-surface-800">
+          ← View store
+        </Link>
+        <LogoutButton className="block w-full rounded-lg px-2 py-1.5 text-left text-sm font-semibold text-error hover:bg-error-subtle disabled:opacity-60">
+          Log out
+        </LogoutButton>
+      </div>
     </nav>
   );
 }
