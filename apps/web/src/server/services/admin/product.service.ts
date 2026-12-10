@@ -116,7 +116,7 @@ export const adminProductService = {
         : Promise.resolve(),
     ]);
 
-    return toAdminDto(product.toObject() as ProductDoc);
+    return toAdminDto({ ...product.toObject(), _id: product._id } as ProductDoc);
   },
 
   /**

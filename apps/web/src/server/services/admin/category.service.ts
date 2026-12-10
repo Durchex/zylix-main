@@ -43,7 +43,7 @@ export const adminCategoryService = {
       throw new ApiError(409, "A category with this slug already exists");
     }
     const created = await Category.create(input);
-    return toDto(created.toObject() as CategoryDoc, 0);
+    return toDto({ ...created.toObject(), _id: created._id } as CategoryDoc, 0);
   },
 
   async update(id: string, input: Partial<Parameters<typeof adminCategoryService.create>[0]>) {

@@ -24,7 +24,7 @@ export const addressService = {
     }
     // Anything created through this service is an explicit "save my address".
     const created = await Address.create({ userId, ...input, isSavedToAddressBook: true });
-    return toDto(created.toObject() as AddressDoc);
+    return toDto({ ...created.toObject(), _id: created._id } as AddressDoc);
   },
 
   async update(userId: string, addressId: string, input: UpdateAddressInput) {

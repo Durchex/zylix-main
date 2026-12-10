@@ -43,7 +43,7 @@ export const adminBrandService = {
     if (existingName) throw new ApiError(409, "A brand with this name already exists");
 
     const created = await Brand.create(input);
-    return toDto(created.toObject() as BrandDoc, 0);
+    return toDto({ ...created.toObject(), _id: created._id } as BrandDoc, 0);
   },
 
   async update(id: string, input: UpdateBrandInput) {

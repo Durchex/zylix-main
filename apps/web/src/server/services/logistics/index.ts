@@ -41,7 +41,7 @@ export async function getStoreSettings(): Promise<StoreSettingDoc> {
   if (existing) return existing;
 
   const created = await StoreSetting.create({ key: "default" });
-  return created.toObject() as StoreSettingDoc;
+  return { ...created.toObject(), _id: created._id } as StoreSettingDoc;
 }
 
 /**

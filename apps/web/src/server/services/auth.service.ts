@@ -116,7 +116,7 @@ export const authService = {
 
     await emailService.sendVerificationEmail(user.email, token);
 
-    return sanitizeUser(user.toObject() as UserDoc);
+    return sanitizeUser({ ...user.toObject(), _id: user._id } as UserDoc);
   },
 
   async login(input: LoginInput, meta: SessionMeta) {

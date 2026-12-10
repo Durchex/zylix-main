@@ -239,8 +239,10 @@ export const orderService = {
           { session },
         );
 
-        order = createdOrder.toObject() as OrderDoc;
-        payment = createdPayment.toObject() as PaymentDoc;
+        // toObject() strips `_id` (the schema transform renames it to `id`), but everything
+        // below filters by `_id` — keep the real ObjectId on the plain copies.
+        order = { ...createdOrder.toObject(), _id: createdOrder._id } as OrderDoc;
+        payment = { ...createdPayment.toObject(), _id: createdPayment._id } as PaymentDoc;
       });
     } finally {
       await session.endSession();

@@ -61,7 +61,7 @@ export const adminBlogService = {
       publishedAt: input.status === "PUBLISHED" ? new Date() : null,
     });
 
-    return toDto(post.toObject() as BlogPostDoc);
+    return toDto({ ...post.toObject(), _id: post._id } as BlogPostDoc);
   },
 
   async update(id: string, input: UpdateBlogPostInput) {

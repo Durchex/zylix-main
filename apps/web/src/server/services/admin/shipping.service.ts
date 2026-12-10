@@ -22,7 +22,7 @@ export const adminShippingService = {
       await ShippingZone.updateMany({}, { isDefault: false });
     }
     const zone = await ShippingZone.create(input);
-    return toDto(zone.toObject());
+    return toDto({ ...zone.toObject(), _id: zone._id });
   },
 
   async update(id: string, input: UpdateShippingZoneInput) {
