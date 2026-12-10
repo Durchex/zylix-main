@@ -39,9 +39,7 @@ export interface UserDoc {
 const userSchema = new Schema<UserDoc>(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    // Only real phone numbers are unique (see the partial index below). A plain
-    // sparse index still indexes an explicit `null`, so a second user without a
-    // phone number used to fail with "That phone is already taken".
+    // Required at signup so we can reach the customer about delivery. Not unique.
     phone: { type: String },
     passwordHash: { type: String, required: true },
     firstName: { type: String, required: true },
@@ -65,10 +63,9 @@ const userSchema = new Schema<UserDoc>(
   { ...baseSchemaOptions, timestamps: true },
 );
 
-userSchema.index(
-  { phone: 1 },
-  { unique: true, name: "phone_unique_string", partialFilterExpression: { phone: { $type: "string" } } },
-);
+// Not unique: relatives and colleagues legitimately share a number, and the phone is only
+// used to reach the customer about their delivery.
+userSchema.index({ phone: 1 }, { name: "phone_lookup", sparse: true });
 
 export const User = defineModel<UserDoc>("User", userSchema);
 
@@ -77,10 +74,12 @@ let phoneIndexFixed: Promise<void> | null = null;
 /** Drops the old sparse `phone_1` index (it treated `null` as a value) so signups without a phone work. Runs once per instance. */
 export function ensureUserIndexes(): Promise<void> {
   phoneIndexFixed ??= (async () => {
-    try {
-      await User.collection.dropIndex("phone_1");
-    } catch {
-      // already gone, or never existed
+    for (const name of ["phone_1", "phone_unique_string"]) {
+      try {
+        await User.collection.dropIndex(name);
+      } catch {
+        // already gone, or never existed
+      }
     }
     try {
       await User.createIndexes();

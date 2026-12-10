@@ -11,6 +11,11 @@ export const registerSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(100),
   lastName: z.string().trim().min(1, "Last name is required").max(100),
   email: z.string().trim().toLowerCase().email("Enter a valid email address"),
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/[\s()-]/g, ""))
+    .pipe(z.string().regex(/^\+?\d{10,15}$/, "Enter a valid phone number, e.g. 08012345678")),
   password: passwordSchema,
 });
 export type RegisterInput = z.infer<typeof registerSchema>;

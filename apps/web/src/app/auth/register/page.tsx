@@ -22,6 +22,10 @@ const registerFormSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required"),
   lastName: z.string().trim().min(1, "Last name is required"),
   email: z.string().trim().email("Enter a valid email address"),
+  phone: z
+    .string()
+    .trim()
+    .refine((v) => /^\+?\d{10,15}$/.test(v.replace(/[\s()-]/g, "")), "Enter a valid phone number, e.g. 08012345678"),
   password: passwordRules,
 });
 
@@ -96,6 +100,15 @@ export default function RegisterPage() {
           autoComplete="email"
           error={errors.email?.message}
           {...register("email")}
+        />
+        <Input
+          label="Phone number"
+          type="tel"
+          autoComplete="tel"
+          placeholder="08012345678"
+          helperText="We call or WhatsApp you about your delivery"
+          error={errors.phone?.message}
+          {...register("phone")}
         />
         <Input
           label="Password"

@@ -88,6 +88,7 @@ export const authService = {
       firstName: input.firstName,
       lastName: input.lastName,
       email: input.email,
+      phone: input.phone,
       passwordHash,
       emailVerificationTokenHash: hash,
       emailVerificationExpiresAt: new Date(Date.now() + EMAIL_VERIFICATION_TTL_MS),
