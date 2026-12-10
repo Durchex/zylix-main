@@ -113,4 +113,22 @@ export const offerService = {
       .lean<SpecialOfferDoc[]>();
     return { offers: await resolveOffers(offers, { publicOnly: true }) };
   },
+
+  /** The live offer for one product (by slug), used to dress up its product page. */
+  async getForProduct(slug: string) {
+    const product = await Product.findOne({ slug, status: "ACTIVE" }).select("_id").lean();
+    if (!product) return { offer: null };
+    const now = new Date();
+    const doc = await SpecialOffer.findOne({
+      productId: product._id,
+      isActive: true,
+      $and: [
+        { $or: [{ startsAt: null }, { startsAt: { $lte: now } }] },
+        { $or: [{ endsAt: null }, { endsAt: { $gte: now } }] },
+      ],
+    }).lean<SpecialOfferDoc>();
+    if (!doc) return { offer: null };
+    const [offer] = await resolveOffers([doc], { publicOnly: true });
+    return { offer: offer ?? null };
+  },
 };
