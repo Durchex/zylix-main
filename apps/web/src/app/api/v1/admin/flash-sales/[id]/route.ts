@@ -8,6 +8,7 @@ function refresh() {
   revalidateTag("flash", "max");
   revalidateTag("products", "max");
   revalidatePath("/");
+  revalidatePath("/flash-sales");
 }
 
 export const GET = withRoute(async (req, { params }) => {

@@ -17,5 +17,6 @@ export const GET = withRoute(async (req: NextRequest) => {
   await syncFlashSales();
   revalidateTag("flash", "max");
   revalidatePath("/");
+  revalidatePath("/flash-sales");
   return { ok: true };
 });

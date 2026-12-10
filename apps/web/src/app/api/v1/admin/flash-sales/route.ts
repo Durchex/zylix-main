@@ -15,6 +15,7 @@ export const POST = withRoute(
     revalidateTag("flash", "max");
     revalidateTag("products", "max");
     revalidatePath("/");
+    revalidatePath("/flash-sales");
     return result;
   },
   { status: 201 },

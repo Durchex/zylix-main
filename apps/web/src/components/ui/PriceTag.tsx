@@ -15,7 +15,7 @@ export function PriceTag({
   const hasDiscount = typeof compareAtAmount === "number" && compareAtAmount > amount;
 
   return (
-    <div className={cn("flex items-baseline gap-2", className)}>
+    <div className={cn("flex flex-wrap items-baseline gap-x-2 gap-y-0", className)}>
       <span
         className={cn(
           "text-lg font-extrabold",
