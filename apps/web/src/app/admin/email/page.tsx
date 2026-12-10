@@ -44,6 +44,7 @@ export default function AdminEmailPage() {
   const [logs, setLogs] = useState<Logs | null>(null);
   const [logPage, setLogPage] = useState(1);
   const [logStatus, setLogStatus] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
 
   useEffect(() => {
     apiRequest<Settings>("/admin/email/settings").then(setData).catch((e) => setError(errMsg(e)));
@@ -168,6 +169,17 @@ export default function AdminEmailPage() {
           </div>
           {testMsg && <Alert variant={testMsg.ok ? "success" : "error"}>{testMsg.text}</Alert>}
         </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-semibold text-ink-900">Email design</p>
+            <Button size="sm" variant="outline" onClick={() => (preview ? setPreview(null) : apiRequest<{ html: string }>("/admin/email/preview").then((r) => setPreview(r.html)))}>{preview ? "Hide preview" : "Preview"}</Button>
+          </div>
+          <p className="mt-1 text-xs text-neutral-500">Every email uses the same branded template: your logo, a clear message, a button, and a footer with help links.</p>
+        </CardHeader>
+        {preview && <CardBody><iframe title="Email preview" srcDoc={preview} className="h-[560px] w-full rounded-xl border border-neutral-200" /></CardBody>}
       </Card>
 
       <Card>
