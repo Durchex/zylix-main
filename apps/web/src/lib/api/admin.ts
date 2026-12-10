@@ -19,6 +19,7 @@ export interface AdminProductListParams {
   search?: string;
   page?: number;
   pageSize?: number;
+  categoryId?: string;
   sort?: "newest" | "price_asc" | "price_desc" | "name";
   minPrice?: number;
   maxPrice?: number;

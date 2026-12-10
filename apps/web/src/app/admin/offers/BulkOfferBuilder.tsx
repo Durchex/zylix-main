@@ -1,19 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { Card, CardBody } from "@/components/ui/Card";
-import { adminOffersApi, adminProductsApi, type AdminProductListParams } from "@/lib/api/admin";
+import { adminOffersApi } from "@/lib/api/admin";
+import { LoadMore, ProductFilters, ProductRowPrice, ProductThumb, useProductBrowser } from "@/components/admin/ProductBrowser";
 import { ApiRequestError } from "@/lib/api-client";
-import { formatPrice } from "@/lib/utils";
 import type { AdminProduct } from "@/types/admin";
 import { GiftCard, giftsToPayload, newGift, type GiftDraft, type PickedProduct } from "./OfferForm";
 
-const PAGE = 50;
 const MAX_ITEMS = 100;
 
 interface Item {
@@ -22,13 +20,6 @@ interface Item {
   checked: boolean;
   open: boolean;
 }
-
-const SORTS: Array<[NonNullable<AdminProductListParams["sort"]>, string]> = [
-  ["newest", "Newest"],
-  ["price_desc", "Price: high → low"],
-  ["price_asc", "Price: low → high"],
-  ["name", "Name A–Z"],
-];
 
 function toPicked(p: AdminProduct): PickedProduct {
   return {
@@ -41,23 +32,10 @@ function toPicked(p: AdminProduct): PickedProduct {
 }
 
 function Price({ p }: { p: PickedProduct }) {
-  return (
-    <span className="whitespace-nowrap text-sm">
-      <span className="font-bold text-ink-900 dark:text-neutral-50">{formatPrice(p.basePrice ?? 0)}</span>
-      {p.compareAtPrice && p.compareAtPrice > (p.basePrice ?? 0) ? (
-        <span className="ml-1.5 text-xs text-neutral-400 line-through">{formatPrice(p.compareAtPrice)}</span>
-      ) : null}
-    </span>
-  );
+  return <ProductRowPrice base={p.basePrice ?? 0} compare={p.compareAtPrice} />;
 }
 
-function Thumb({ url, size = 40 }: { url: string | null; size?: number }) {
-  return (
-    <span className="relative shrink-0 overflow-hidden rounded-lg bg-neutral-50" style={{ width: size, height: size }}>
-      {url && <Image src={url} alt="" fill sizes={`${size}px`} className="object-contain p-0.5" />}
-    </span>
-  );
-}
+const Thumb = ProductThumb as (props: { url: string | null; size?: number }) => React.ReactElement;
 
 function giftLabel(g: GiftDraft) {
   return g.mode === "existing" ? g.product?.name ?? "(pick a product)" : g.name || "(unnamed new item)";
@@ -67,17 +45,10 @@ export function BulkOfferBuilder() {
   const router = useRouter();
 
   // ----- catalog browser -----
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<NonNullable<AdminProductListParams["sort"]>>("newest");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [rows, setRows] = useState<AdminProduct[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [busy, setBusy] = useState(false);
+  const b = useProductBrowser();
+  const rows = b.rows;
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [hasOffer, setHasOffer] = useState<Set<string>>(new Set());
-  const seq = useRef(0);
 
   // ----- offers being built -----
   const [items, setItems] = useState<Item[]>([]);
@@ -98,40 +69,6 @@ export function BulkOfferBuilder() {
       .then((r) => setHasOffer(new Set(r.items.map((o) => o.product.id))))
       .catch(() => undefined);
   }, []);
-
-  const load = useCallback(
-    (pageNo: number) => {
-      const mine = ++seq.current;
-      setBusy(true);
-      const min = Number(minPrice);
-      const max = Number(maxPrice);
-      adminProductsApi
-        .list({
-          status: "ACTIVE",
-          search: query.trim() || undefined,
-          sort,
-          minPrice: minPrice && min >= 0 ? min : undefined,
-          maxPrice: maxPrice && max >= 0 ? max : undefined,
-          page: pageNo,
-          pageSize: PAGE,
-        })
-        .then((res) => {
-          if (mine !== seq.current) return;
-          setRows((prev) => (pageNo === 1 ? res.items : [...prev, ...res.items]));
-          setTotal(res.total ?? res.items.length);
-          setPage(pageNo);
-        })
-        .catch(() => mine === seq.current && pageNo === 1 && setRows([]))
-        .finally(() => mine === seq.current && setBusy(false));
-    },
-    [query, sort, minPrice, maxPrice],
-  );
-
-  // Reload from page 1 whenever a filter changes (debounced for typing).
-  useEffect(() => {
-    const t = setTimeout(() => load(1), 300);
-    return () => clearTimeout(t);
-  }, [load]);
 
   const selectable = rows.filter((p) => !added.has(p.id) && !hasOffer.has(p.id));
   const tickedShown = selectable.filter((p) => ticked.has(p.id));
@@ -215,32 +152,12 @@ export function BulkOfferBuilder() {
       <Card>
         <CardBody className="space-y-4">
           <h2 className="font-semibold text-ink-900 dark:text-neutral-50">1. Choose products (prices shown)</h2>
-          <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-            <Input label="Search products" placeholder="Name, brand or SKU — or leave empty to browse everything" value={query} onChange={(e) => setQuery(e.target.value)} />
-            <label className="block text-sm">
-              <span className="mb-1 block font-medium text-neutral-700 dark:text-neutral-300">Sort by</span>
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value as typeof sort)}
-                className="h-11 w-full rounded-xl border border-neutral-300 bg-white px-3 dark:border-surface-700 dark:bg-surface-900"
-              >
-                {SORTS.map(([v, l]) => (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
-            <Input label="Price from (₦)" type="number" min={0} value={minPrice} onChange={(e) => setMinPrice(e.target.value)} />
-            <Input label="Price to (₦)" type="number" min={0} value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
-          </div>
+          <ProductFilters f={b.filters} />
 
           <div className="rounded-xl border border-neutral-200 dark:border-surface-700">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 px-3 py-2 text-sm dark:border-surface-700">
               <span className="text-neutral-500">
-                {busy && rows.length === 0 ? "Loading…" : `Showing ${rows.length} of ${total} active products`}
+                {b.busy && rows.length === 0 ? "Loading…" : `Showing ${rows.length} of ${b.total} active products`}
               </span>
               <div className="flex flex-wrap gap-3">
                 <button
@@ -282,15 +199,9 @@ export function BulkOfferBuilder() {
                   </li>
                 );
               })}
-              {!busy && rows.length === 0 && <li className="px-3 py-6 text-center text-sm text-neutral-500">No products match.</li>}
+              {!b.busy && rows.length === 0 && <li className="px-3 py-6 text-center text-sm text-neutral-500">No products match.</li>}
             </ul>
-            {rows.length < total && (
-              <div className="border-t border-neutral-200 p-2 text-center dark:border-surface-700">
-                <Button type="button" variant="outline" size="sm" isLoading={busy} onClick={() => load(page + 1)}>
-                  Load more ({total - rows.length} left)
-                </Button>
-              </div>
-            )}
+            <LoadMore show={b.hasMore} busy={b.busy} left={b.total - rows.length} onClick={b.loadMore} />
           </div>
 
           <div className="flex flex-wrap gap-2">

@@ -58,6 +58,7 @@ export const adminProductService = {
       filter.$or = [{ name: pattern }, { sku: pattern }, { brand: pattern }];
     }
 
+    if (query.categoryId) filter.categoryId = query.categoryId as unknown as mongoose.Types.ObjectId;
     if (query.minPrice !== undefined || query.maxPrice !== undefined) {
       filter.basePrice = {
         ...(query.minPrice !== undefined ? { $gte: query.minPrice } : {}),
