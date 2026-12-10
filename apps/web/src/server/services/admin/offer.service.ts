@@ -44,9 +44,15 @@ export const adminOfferService = {
     return { offer: await one(String(doc._id)) };
   },
 
-  /** One offer per product, all with the same gifts and schedule. Products that already have an offer are skipped. */
+  /**
+   * One offer per product. Each product may carry its own gifts (`items`), or share
+   * the same list (`productIds` + `gifts`). Products that already have an offer are skipped.
+   */
   async createBulk(input: BulkOfferInput) {
-    const ids = [...new Set(input.productIds)];
+    const wanted = new Map<string, NonNullable<OfferInput["gifts"]>>();
+    for (const id of input.productIds) wanted.set(id, input.gifts);
+    for (const it of input.items) wanted.set(it.productId, it.gifts);
+    const ids = [...wanted.keys()];
     const [existing, found] = await Promise.all([
       SpecialOffer.find({ productId: { $in: ids } }).select("productId").lean(),
       Product.find({ _id: { $in: ids } }).select("_id").lean(),
@@ -54,9 +60,16 @@ export const adminOfferService = {
     const hasOffer = new Set(existing.map((o) => String(o.productId)));
     const exists = new Set(found.map((p) => String(p._id)));
     const todo = ids.filter((id) => exists.has(id) && !hasOffer.has(id));
-    const base = clean({ gifts: input.gifts, isActive: input.isActive, startsAt: input.startsAt, endsAt: input.endsAt });
+    const base = clean({ isActive: input.isActive, startsAt: input.startsAt, endsAt: input.endsAt });
     if (todo.length > 0) {
-      await SpecialOffer.insertMany(todo.map((productId, i) => ({ ...base, productId, sortOrder: input.sortOrder + i })));
+      await SpecialOffer.insertMany(
+        todo.map((productId, i) => ({
+          ...base,
+          gifts: clean({ gifts: wanted.get(productId) ?? [] }).gifts,
+          productId,
+          sortOrder: input.sortOrder + i,
+        })),
+      );
     }
     return { created: todo.length, skipped: ids.length - todo.length };
   },

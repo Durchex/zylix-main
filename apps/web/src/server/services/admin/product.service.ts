@@ -58,9 +58,21 @@ export const adminProductService = {
       filter.$or = [{ name: pattern }, { sku: pattern }, { brand: pattern }];
     }
 
+    if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+      filter.basePrice = {
+        ...(query.minPrice !== undefined ? { $gte: query.minPrice } : {}),
+        ...(query.maxPrice !== undefined ? { $lte: query.maxPrice } : {}),
+      };
+    }
+    const sort: Record<string, 1 | -1> =
+      query.sort === "price_asc" ? { basePrice: 1, _id: 1 }
+      : query.sort === "price_desc" ? { basePrice: -1, _id: 1 }
+      : query.sort === "name" ? { name: 1, _id: 1 }
+      : { createdAt: -1, _id: 1 };
+
     const [items, total] = await Promise.all([
       Product.find(filter)
-        .sort({ createdAt: -1 })
+        .sort(sort)
         .skip((query.page - 1) * query.pageSize)
         .limit(query.pageSize)
         .lean<ProductDoc[]>(),

@@ -19,6 +19,9 @@ export interface AdminProductListParams {
   search?: string;
   page?: number;
   pageSize?: number;
+  sort?: "newest" | "price_asc" | "price_desc" | "name";
+  minPrice?: number;
+  maxPrice?: number;
 }
 
 function buildQuery(params: object): string {

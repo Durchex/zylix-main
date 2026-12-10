@@ -11,6 +11,7 @@ import { Card, CardBody } from "@/components/ui/Card";
 import { MultiProductPicker } from "@/components/admin/MultiProductPicker";
 import { ImageUploadField } from "@/components/admin/ImageUploadField";
 import { adminOffersApi, adminProductsApi } from "@/lib/api/admin";
+import { formatPrice } from "@/lib/utils";
 import { ApiRequestError } from "@/lib/api-client";
 import type { AdminProduct } from "@/types/admin";
 
@@ -19,9 +20,10 @@ export interface PickedProduct {
   name: string;
   imageUrl: string | null;
   basePrice?: number;
+  compareAtPrice?: number | null;
 }
 
-interface GiftDraft {
+export interface GiftDraft {
   key: number;
   mode: "existing" | "custom";
   product: PickedProduct | null;
@@ -103,7 +105,8 @@ export function ProductPicker({
                 <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded bg-neutral-50">
                   {p.images?.[0]?.url && <Image src={p.images[0].url} alt="" fill sizes="36px" className="object-contain" />}
                 </span>
-                <span className="line-clamp-2">{p.name}</span>
+                <span className="line-clamp-2 min-w-0 flex-1">{p.name}</span>
+                <span className="shrink-0 font-semibold">{formatPrice(p.basePrice)}</span>
               </button>
             </li>
           ))}
@@ -114,7 +117,70 @@ export function ProductPicker({
 }
 
 let giftKey = 0;
-const newGift = (): GiftDraft => ({ key: ++giftKey, mode: "existing", product: null, name: "", imageUrl: "", description: "" });
+export const newGift = (): GiftDraft => ({ key: ++giftKey, mode: "existing", product: null, name: "", imageUrl: "", description: "" });
+
+/** Validates drafts and turns them into the API payload (or an error message). */
+export function giftsToPayload(gifts: GiftDraft[]): { error: string } | { payload: Array<Record<string, unknown>> } {
+  const payload: Array<Record<string, unknown>> = [];
+  for (const g of gifts) {
+    if (g.mode === "existing") {
+      if (!g.product) return { error: "Pick a product for each free gift (or switch it to a new item)." };
+      payload.push({ productId: g.product.id, description: g.description || null });
+    } else {
+      if (!g.name.trim()) return { error: "Give each new free gift a name." };
+      payload.push({ name: g.name.trim(), imageUrl: g.imageUrl || null, description: g.description || null });
+    }
+  }
+  return { payload };
+}
+
+/** One free-gift editor card: from the store (with prices) or a brand-new item with an image. */
+export function GiftCard({
+  gift,
+  onChange,
+  onRemove,
+}: {
+  gift: GiftDraft;
+  onChange: (patch: Partial<GiftDraft>) => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="space-y-3 rounded-xl border border-neutral-200 p-3 dark:border-surface-800">
+      <div className="flex items-center justify-between gap-2">
+        <div className="inline-flex overflow-hidden rounded-lg border border-neutral-300 text-sm dark:border-surface-700">
+          {(["existing", "custom"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => onChange({ mode: m })}
+              className={`px-3 py-1.5 ${gift.mode === m ? "bg-brand-600 text-white" : "bg-white text-neutral-700 dark:bg-surface-900 dark:text-neutral-300"}`}
+            >
+              {m === "existing" ? "From the store" : "New item"}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={onRemove} className="text-sm font-medium text-error hover:underline">
+          Remove
+        </button>
+      </div>
+      {gift.mode === "existing" ? (
+        <ProductPicker label="Gift product" value={gift.product} onChange={(p) => onChange({ product: p })} />
+      ) : (
+        <>
+          <Input label="Gift name" placeholder="e.g. PlayStation 5" value={gift.name} onChange={(e) => onChange({ name: e.target.value })} />
+          <ImageUploadField label="Gift image" value={gift.imageUrl} onChange={(url) => onChange({ imageUrl: url })} />
+        </>
+      )}
+      <Input
+        label="Short note (optional)"
+        placeholder="Shown under the gift name"
+        value={gift.description}
+        maxLength={300}
+        onChange={(e) => onChange({ description: e.target.value })}
+      />
+    </div>
+  );
+}
 
 export function OfferForm({ offerId, bulk = false }: { offerId?: string; bulk?: boolean }) {
   const router = useRouter();
@@ -243,41 +309,7 @@ export function OfferForm({ offerId, bulk = false }: { offerId?: string; bulk?: 
           </div>
           {gifts.length === 0 && <p className="text-sm text-neutral-500">No gifts yet — the slide will just feature the product.</p>}
           {gifts.map((g) => (
-            <div key={g.key} className="space-y-3 rounded-xl border border-neutral-200 p-3 dark:border-surface-800">
-              <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex overflow-hidden rounded-lg border border-neutral-300 text-sm dark:border-surface-700">
-                  {(["existing", "custom"] as const).map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => patchGift(g.key, { mode: m })}
-                      className={`px-3 py-1.5 ${g.mode === m ? "bg-brand-600 text-white" : "bg-white text-neutral-700 dark:bg-surface-900 dark:text-neutral-300"}`}
-                    >
-                      {m === "existing" ? "From the store" : "New item"}
-                    </button>
-                  ))}
-                </div>
-                <button type="button" onClick={() => setGifts((all) => all.filter((x) => x.key !== g.key))} className="text-sm font-medium text-error hover:underline">
-                  Remove
-                </button>
-              </div>
-
-              {g.mode === "existing" ? (
-                <ProductPicker label="Gift product" value={g.product} onChange={(p) => patchGift(g.key, { product: p })} />
-              ) : (
-                <>
-                  <Input label="Gift name" placeholder="e.g. PlayStation 5" value={g.name} onChange={(e) => patchGift(g.key, { name: e.target.value })} />
-                  <ImageUploadField label="Gift image" value={g.imageUrl} onChange={(url) => patchGift(g.key, { imageUrl: url })} />
-                </>
-              )}
-              <Input
-                label="Short note (optional)"
-                placeholder="Shown under the gift name"
-                value={g.description}
-                maxLength={300}
-                onChange={(e) => patchGift(g.key, { description: e.target.value })}
-              />
-            </div>
+            <GiftCard key={g.key} gift={g} onChange={(patch) => patchGift(g.key, patch)} onRemove={() => setGifts((all) => all.filter((x) => x.key !== g.key))} />
           ))}
         </CardBody>
       </Card>

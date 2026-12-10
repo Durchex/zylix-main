@@ -27,11 +27,13 @@ export type OfferInput = z.infer<typeof offerInputSchema>;
 export const offerUpdateSchema = offerInputSchema.partial();
 
 export const bulkOfferSchema = z.object({
-  productIds: z.array(objectId).min(1, "Pick at least one product").max(100),
+  // Either one shared gift list for every product, or each product with its own gifts.
+  productIds: z.array(objectId).max(100).default([]),
+  items: z.array(z.object({ productId: objectId, gifts: z.array(giftSchema).max(4).default([]) })).max(100).default([]),
   gifts: z.array(giftSchema).max(4).default([]),
   isActive: z.boolean().default(true),
   sortOrder: z.number().int().min(0).max(999).default(0),
   startsAt: z.string().datetime().optional().nullable().or(z.literal("")),
   endsAt: z.string().datetime().optional().nullable().or(z.literal("")),
-});
+}).refine((b) => b.productIds.length + b.items.length > 0, { message: "Pick at least one product" });
 export type BulkOfferInput = z.infer<typeof bulkOfferSchema>;

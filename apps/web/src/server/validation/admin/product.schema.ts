@@ -61,5 +61,8 @@ export const adminProductListQuerySchema = z.object({
   search: z.string().trim().optional(),
   page: z.coerce.number().int().positive().default(1),
   pageSize: z.coerce.number().int().positive().max(100).default(20),
+  sort: z.enum(["newest", "price_asc", "price_desc", "name"]).default("newest"),
+  minPrice: z.coerce.number().min(0).optional(),
+  maxPrice: z.coerce.number().min(0).optional(),
 });
 export type AdminProductListQuery = z.infer<typeof adminProductListQuerySchema>;

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { adminProductsApi } from "@/lib/api/admin";
+import { formatPrice } from "@/lib/utils";
 import type { AdminProduct } from "@/types/admin";
 import type { PickedProduct } from "@/app/admin/offers/OfferForm";
 
@@ -105,6 +106,7 @@ export function MultiProductPicker({
                     {p.images?.[0]?.url && <Image src={p.images[0].url} alt="" fill sizes="36px" className="object-contain" />}
                   </span>
                   <span className="line-clamp-2 min-w-0 flex-1">{p.name}</span>
+                  <span className="shrink-0 font-semibold">{formatPrice(p.basePrice)}</span>
                 </label>
               </li>
             ))}
