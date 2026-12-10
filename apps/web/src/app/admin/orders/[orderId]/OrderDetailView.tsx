@@ -57,9 +57,14 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
     try {
       const res = await adminOrdersApi.updateStatus(orderId, nextStatus, statusNote.trim() || undefined);
       setOrder(res.order);
+      setNextStatus(res.order.status);
       setStatusNote("");
     } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : "Something went wrong.");
+      setError(
+        err instanceof ApiRequestError
+          ? err.message
+          : `Couldn't reach the server (${err instanceof Error ? err.message : "network error"}). Check your connection and try again.`,
+      );
     } finally {
       setIsUpdating(false);
     }
@@ -180,14 +185,33 @@ export function OrderDetailView({ orderId }: { orderId: string }) {
         </CardHeader>
         <CardBody className="divide-y divide-neutral-200 p-0">
           {order.items.map((item) => (
-            <div key={item.id} className="flex justify-between p-4 text-sm">
-              <div>
-                <p className="font-medium text-ink-900">{item.productNameSnapshot}</p>
-                <p className="text-neutral-500">
-                  {item.skuSnapshot} × {item.quantity}
-                </p>
+            <div key={item.id} className="p-4 text-sm">
+              <div className="flex justify-between">
+                <div>
+                  <p className="font-medium text-ink-900">
+                    {item.productNameSnapshot}
+                    {item.offerGifts?.length ? <Badge variant="brand" className="ml-2">★ Special offer</Badge> : null}
+                  </p>
+                  <p className="text-neutral-500">
+                    {item.skuSnapshot} × {item.quantity}
+                  </p>
+                </div>
+                <p className="text-ink-900">{formatPrice(Number(item.subtotal), order.currency)}</p>
               </div>
-              <p className="text-ink-900">{formatPrice(Number(item.subtotal), order.currency)}</p>
+              {item.offerGifts?.length ? (
+                <div className="mt-3 rounded-xl border border-orange-200 bg-orange-50 p-3">
+                  <p className="text-xs font-bold uppercase tracking-wide text-orange-700">Free gifts to pack with this item</p>
+                  <ul className="mt-2 space-y-2">
+                    {item.offerGifts.map((g, i) => (
+                      <li key={i} className="flex items-center gap-3">
+                        {g.imageUrl && <img src={g.imageUrl} alt="" className="h-10 w-10 rounded-lg bg-white object-contain" />}
+                        <span className="font-medium text-ink-900">{g.name}</span>
+                        <span className="ml-auto text-xs font-semibold text-orange-700">× {g.quantity} · FREE</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </div>
           ))}
         </CardBody>

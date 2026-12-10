@@ -84,6 +84,7 @@ export interface AdminOrderSummary {
   currency: string;
   placedAt: string;
   receiptUploaded?: boolean;
+  hasOffer?: boolean;
   user: { id: string; firstName: string; lastName: string; email: string } | null;
 }
 
@@ -95,6 +96,7 @@ export interface AdminOrderItem {
   quantity: number;
   subtotal: string;
   fulfillmentStatus: string;
+  offerGifts?: Array<{ name: string; imageUrl: string | null; quantity: number }>;
 }
 
 export interface AdminOrderDetail extends AdminOrderSummary {

@@ -25,6 +25,8 @@ import {
   type PaymentDoc,
   type ProductDoc,
   type ProductVariantDoc,
+  SpecialOffer,
+  type SpecialOfferDoc,
 } from "@/server/models";
 import type { CreateOrderInput, MyOrderListQuery } from "@/server/validation/order.schema";
 
@@ -40,6 +42,7 @@ interface LineItem {
   unitPrice: number;
   quantity: number;
   subtotal: number;
+  offerGifts?: Array<{ name: string; imageUrl: string | null; productId: Types.ObjectId | null; quantity: number }>;
 }
 
 /**
@@ -122,6 +125,41 @@ export const orderService = {
         subtotal: unitPrice * item.quantity,
       };
     });
+
+    // Products bought under a live special offer carry their free gifts on the order,
+    // so the admin can see what to pack and the customer sees what they were promised.
+    const now = new Date();
+    const liveOffers = await SpecialOffer.find({
+      isActive: true,
+      productId: { $in: lineItems.map((l) => l.productId) },
+      $and: [
+        { $or: [{ startsAt: null }, { startsAt: { $lte: now } }] },
+        { $or: [{ endsAt: null }, { endsAt: { $gte: now } }] },
+      ],
+    }).lean<SpecialOfferDoc[]>();
+    if (liveOffers.length) {
+      const giftProductIds = liveOffers.flatMap((o) => o.gifts.map((g) => g.productId).filter(Boolean)) as Types.ObjectId[];
+      const [giftProducts, giftImages] = await Promise.all([
+        Product.find({ _id: { $in: giftProductIds } }).select("_id name").lean(),
+        ProductImage.find({ productId: { $in: giftProductIds } }).sort({ sortOrder: 1 }).lean(),
+      ]);
+      const nameById = new Map(giftProducts.map((p) => [String(p._id), p.name]));
+      const imgById = new Map<string, string>();
+      for (const im of giftImages) if (!imgById.has(String(im.productId))) imgById.set(String(im.productId), im.url);
+      for (const item of lineItems) {
+        const offer = liveOffers.find((o) => String(o.productId) === String(item.productId));
+        if (!offer) continue;
+        const gifts = offer.gifts
+          .map((g) => ({
+            name: g.name || (g.productId ? nameById.get(String(g.productId)) : "") || "",
+            imageUrl: g.imageUrl || (g.productId ? imgById.get(String(g.productId)) ?? null : null),
+            productId: g.productId ?? null,
+            quantity: item.quantity,
+          }))
+          .filter((g) => g.name);
+        if (gifts.length) item.offerGifts = gifts;
+      }
+    }
 
     const subtotalValue = lineItems.reduce((sum, item) => sum + item.subtotal, 0);
 

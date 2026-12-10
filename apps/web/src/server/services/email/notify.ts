@@ -52,7 +52,7 @@ function itemsHtml(ctx: OrderCtx): string {
   const rows = ctx.items
     .map(
       (i) =>
-        `<tr><td style="padding:6px 0;font-size:14px">${escapeHtml(i.productNameSnapshot)} <span style="color:#6b7280">× ${i.quantity}</span></td><td style="padding:6px 0;text-align:right;font-size:14px;font-weight:600">${escapeHtml(money(Number(i.subtotal), ctx.order.currency))}</td></tr>`,
+        `<tr><td style="padding:6px 0;font-size:14px">${escapeHtml(i.productNameSnapshot)} <span style="color:#6b7280">× ${i.quantity}</span>${(i.offerGifts ?? []).map((g) => `<br><span style="color:#c2410c;font-size:13px">🎁 Free gift: ${escapeHtml(g.name)} × ${g.quantity}</span>`).join("")}</td><td style="padding:6px 0;text-align:right;font-size:14px;font-weight:600">${escapeHtml(money(Number(i.subtotal), ctx.order.currency))}</td></tr>`,
     )
     .join("");
   return `<table role="presentation" width="100%" style="border-top:1px solid #e5e7eb;margin:12px 0"><tbody>${rows}</tbody></table>`;

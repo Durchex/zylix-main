@@ -33,7 +33,9 @@ function userRef(user: UserDoc | null): UserRef | null {
 }
 
 async function toSummary(order: OrderDoc, userById: Map<string, UserRef>) {
+  const hasOffer = Boolean(await OrderItem.exists({ orderId: order._id, "offerGifts.0": { $exists: true } }));
   return {
+    hasOffer,
     id: String(order._id),
     orderNumber: order.orderNumber,
     status: order.status,

@@ -194,6 +194,8 @@ export interface OrderItemDoc {
   quantity: number;
   subtotal: number;
   fulfillmentStatus: FulfillmentStatus;
+  /** Set when the item was bought under a special offer: the free gifts that go out with it. */
+  offerGifts?: Array<{ name: string; imageUrl?: string | null; productId?: Types.ObjectId | null; quantity: number }>;
 }
 
 const orderItemSchema = new Schema<OrderItemDoc>(
@@ -207,6 +209,18 @@ const orderItemSchema = new Schema<OrderItemDoc>(
     quantity: { type: Number, required: true },
     subtotal: requiredMoney,
     fulfillmentStatus: { type: String, enum: FULFILLMENT_STATUSES, default: "UNFULFILLED" },
+    offerGifts: {
+      type: [
+        {
+          _id: false,
+          name: { type: String, required: true },
+          imageUrl: { type: String, default: null },
+          productId: ref("Product", { default: null }),
+          quantity: { type: Number, default: 1 },
+        },
+      ],
+      default: undefined,
+    },
   },
   baseSchemaOptions,
 );

@@ -138,6 +138,11 @@ export default function OrderDetailPage() {
                 <p className="text-xs text-neutral-500">
                   Qty {item.quantity} · {formatPrice(item.unitPrice, order.currency)} each
                 </p>
+                {item.offerGifts?.map((g, gi) => (
+                  <p key={gi} className="mt-1 text-xs font-semibold text-orange-700">
+                    🎁 Free gift: {g.name} × {g.quantity}
+                  </p>
+                ))}
               </div>
               <p className="text-sm font-semibold text-ink-900">{formatPrice(item.subtotal, order.currency)}</p>
             </div>

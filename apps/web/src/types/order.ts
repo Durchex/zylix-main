@@ -21,6 +21,7 @@ export interface OrderItemSummary {
   quantity: number;
   subtotal: string;
   fulfillmentStatus: FulfillmentStatus;
+  offerGifts?: Array<{ name: string; imageUrl: string | null; quantity: number }>;
   product: {
     id: string;
     slug: string;
