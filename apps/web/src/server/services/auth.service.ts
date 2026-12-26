@@ -18,6 +18,7 @@ import {
   Wishlist,
   type UserDoc,
   ensureUserIndexes,
+  ensureCartIndexes,
 } from "@/server/models";
 import type { RegisterInput, LoginInput } from "@/server/validation/auth.schema";
 
@@ -75,7 +76,7 @@ async function issueSession(user: UserDoc, meta: SessionMeta) {
 
 export const authService = {
   async register(input: RegisterInput) {
-    await ensureUserIndexes();
+    await Promise.all([ensureUserIndexes(), ensureCartIndexes()]);
     const existing = await User.findOne({ email: input.email }).lean();
     if (existing) {
       throw new ApiError(409, "An account with this email already exists");

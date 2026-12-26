@@ -51,8 +51,23 @@ export function toErrorResponse(err: unknown, path: string): NextResponse {
   // authority under a race, and a bare 500 there would be misleading.
   if (isDuplicateKeyError(err)) {
     const field = Object.keys(err.keyValue ?? {})[0];
+    // Only fields a person typed can be "taken". Internal keys (sessionId,
+    // userId, tokenHash...) mean a bug on our side — never show those names.
+    const FRIENDLY: Record<string, string> = {
+      email: "An account with this email already exists",
+      slug: "That name is already in use",
+      sku: "That SKU is already in use",
+      code: "That code is already in use",
+    };
+    if (field && !FRIENDLY[field]) {
+      console.error("[api] unexpected duplicate key", { path, keyValue: err.keyValue });
+      return NextResponse.json(
+        { error: { message: "Something went wrong on our side. Please try again." } },
+        { status: 500 },
+      );
+    }
     return NextResponse.json(
-      { error: { message: field ? `That ${field} is already taken` : "That value is already taken" } },
+      { error: { message: field ? FRIENDLY[field] : "That value is already in use" } },
       { status: 409 },
     );
   }
