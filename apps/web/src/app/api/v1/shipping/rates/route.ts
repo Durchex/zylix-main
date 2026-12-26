@@ -1,7 +1,7 @@
 import { Types } from "mongoose";
 import { withRoute, readJson } from "@/server/http/route";
 import { attachUserIfPresent } from "@/server/http/auth";
-import { enforceRateLimit, publicFormRateLimit } from "@/server/http/rateLimit";
+import { enforceRateLimit, shippingRatesRateLimit } from "@/server/http/rateLimit";
 import { ApiError } from "@/server/http/errors";
 import { computeItemsSubtotal } from "@/server/services/logistics";
 import { shippingService } from "@/server/services/shipping.service";
@@ -18,7 +18,7 @@ import { shippingRatesSchema } from "@/server/validation/order.schema";
  * returns the flat-rate ShippingZone quote instead so checkout still works.
  */
 export const POST = withRoute(async (req) => {
-  await enforceRateLimit(req, publicFormRateLimit);
+  await enforceRateLimit(req, shippingRatesRateLimit);
 
   const user = attachUserIfPresent(req);
   const input = shippingRatesSchema.parse(await readJson(req));

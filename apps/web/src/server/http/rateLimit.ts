@@ -84,11 +84,15 @@ export async function enforceRateLimit(
   }
 }
 
-/** 10 requests / 15 min — /auth/register and /auth/login. */
+/**
+ * 30 requests / 15 min per IP — /auth/register and /auth/login. Mobile
+ * networks put many customers behind one shared IP, so 10 locked real people
+ * out; 30 still stops password guessing.
+ */
 export const authRateLimit = {
   name: "auth",
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: 30,
 } satisfies RateLimitOptions;
 
 /** 5 / hour — /auth/forgot-password. */
@@ -107,6 +111,33 @@ export const publicFormRateLimit = {
   windowMs: 60 * 60 * 1000,
   limit: 10,
   message: "Too many submissions. Please try again later.",
+} satisfies RateLimitOptions;
+
+/**
+ * Checkout steps a real customer repeats while shopping. These used to share
+ * the 10/hour "public-form" bucket, so typing an address (one call per
+ * keystroke) used the allowance up and the customer then got "Too many
+ * submissions" on the way to payment. Each now has its own, generous bucket.
+ */
+export const addressSearchRateLimit = {
+  name: "address-search",
+  windowMs: 10 * 60 * 1000,
+  limit: 200,
+  message: "Too many address searches. Please wait a minute and try again.",
+} satisfies RateLimitOptions;
+
+export const shippingRatesRateLimit = {
+  name: "shipping-rates",
+  windowMs: 10 * 60 * 1000,
+  limit: 60,
+  message: "Too many delivery lookups. Please wait a minute and try again.",
+} satisfies RateLimitOptions;
+
+export const receiptUploadRateLimit = {
+  name: "receipt-upload",
+  windowMs: 60 * 60 * 1000,
+  limit: 40,
+  message: "Too many receipt uploads. Please wait a few minutes and try again.",
 } satisfies RateLimitOptions;
 
 /** 300 / 15 min — the global ceiling the Express app applied to every route. */

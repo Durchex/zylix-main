@@ -1,11 +1,11 @@
 import { withRoute, readQuery } from "@/server/http/route";
-import { enforceRateLimit, publicFormRateLimit } from "@/server/http/rateLimit";
+import { enforceRateLimit, addressSearchRateLimit } from "@/server/http/rateLimit";
 import { placesService, isPlacesConfigured } from "@/server/lib/places";
 
 export const GET = withRoute(async (req) => {
   // Each keystroke can reach here, and every call bills Google — the limiter
   // is what stops an open endpoint turning into someone else's quota.
-  await enforceRateLimit(req, publicFormRateLimit);
+  await enforceRateLimit(req, addressSearchRateLimit);
 
   const { q } = readQuery(req);
   // Below a couple of characters the predictions are noise and the call is
