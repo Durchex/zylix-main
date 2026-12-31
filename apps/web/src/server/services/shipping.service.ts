@@ -1,6 +1,24 @@
 import "server-only";
 import { ShippingZone } from "@/server/models";
 
+/**
+ * Customers (and Google address suggestions) write "Lagos State", "FCT" or
+ * "Federal Capital Territory"; zones are typed by hand. Compare on a
+ * normalised key so those all land on the right zone.
+ */
+function placeKey(value: string): string {
+  const key = value
+    .trim()
+    .toLowerCase()
+    .replace(/[-_.,]+/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/\s+state$/, "")
+    .replace(/^state of\s+/, "")
+    .trim();
+  if (key === "fct" || key === "federal capital territory" || key === "abuja fct" || key === "fct abuja") return "abuja";
+  return key;
+}
+
 export interface ShippingQuote {
   fee: number;
   estimatedDaysMin: number;
@@ -17,10 +35,10 @@ export const shippingService = {
    */
   async getQuote(state: string, subtotal: number, city = ""): Promise<ShippingQuote | null> {
     const zones = await ShippingZone.find().lean();
-    const places = [state, city].map((v) => v.trim().toLowerCase()).filter(Boolean);
+    const places = [state, city].map(placeKey).filter(Boolean);
 
     const matched =
-      zones.find((zone) => zone.states.some((s) => places.includes(s.trim().toLowerCase()))) ??
+      zones.find((zone) => zone.states.some((s) => places.includes(placeKey(s)))) ??
       zones.find((zone) => zone.isDefault) ??
       null;
     if (!matched) return null;
